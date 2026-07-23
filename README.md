@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cash-Flow Copilot
 
-## Getting Started
+**AI that predicts a small business's cash crunch — and drafts the invoice chases to prevent it.**
 
-First, run the development server:
+Built for **HackLabify V1.0** (AI Innovation Sprint). Most small businesses that fail are
+profitable on paper — they fail because money they're *owed* arrives after the bills they
+must *pay*. Cash-Flow Copilot forecasts the shortfall weeks early, tells the owner exactly
+which invoices to chase, and writes the reminder emails for them.
+
+![Cash-Flow Copilot dashboard](docs/screenshot.png)
+
+## What it does
+
+1. **Forecasts** the bank balance day-by-day for 60 days and flags the exact date cash
+   drops below a safe buffer.
+2. **Advises** — a plain-language "what to do this week" from an LLM.
+3. **Prioritises** — ranks the smallest set of unpaid invoices to chase to close the gap.
+4. **Acts** — one-click AI-drafted reminder emails (friendly / firm / final tone) that the
+   owner approves and sends.
+5. **Runs on your data** — upload an invoices CSV and the forecast re-runs live.
+
+### The demo story (seeded data)
+
+"Rangoli Interiors" has ₹3.8L in the bank and feels fine — but the forecast shows cash
+going to **−₹20,000 on 12 Aug**, ₹1.2L below buffer. The Copilot recommends chasing one
+invoice (INV-1030, ₹3.1L) which pulls enough cash forward to avert the crunch, and drafts
+the email to do it.
+
+## How it works — deterministic core, AI on top
+
+- The **forecast is a pure, deterministic engine** ([`src/lib/forecast.ts`](src/lib/forecast.ts)) —
+  transparent math, no black box. It projects expected invoice payments against scheduled
+  expenses to find the low point and the minimal set of receivables to accelerate.
+- An **open-source Llama 3.3 model (via the Groq API)** sits on top for the two language
+  tasks: the advisory and the drafted emails ([`src/lib/llm.ts`](src/lib/llm.ts)).
+- **Graceful fallback:** with no API key, both AI features return deterministic templates,
+  so the app fully works offline — the demo can never break.
+
+## Tech stack
+
+Next.js 16 · React 19 · TypeScript · Tailwind CSS v4 · Recharts · Groq API (Llama 3.3) ·
+PapaParse. Deployable on Vercel.
+
+## Getting started
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Enable the live AI (optional)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The app works without a key (deterministic fallback). For live AI advisory + emails, get a
+free key at [console.groq.com](https://console.groq.com) and create `.env.local`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+GROQ_API_KEY=gsk_your_key_here
+# optional — defaults to llama-3.3-70b-versatile
+# GROQ_MODEL=llama-3.3-70b-versatile
+```
 
-## Learn More
+`.env.local` is git-ignored and never committed.
 
-To learn more about Next.js, take a look at the following resources:
+### Other commands
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run build      # production build
+npm start          # serve the production build
+npm run lint       # eslint
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project structure
 
-## Deploy on Vercel
+```
+src/
+  app/
+    page.tsx              # dashboard (client)
+    api/advisory/         # AI weekly advisory endpoint (+ deterministic mock)
+    api/draft-email/      # AI reminder-email drafting (+ deterministic mock)
+  components/             # KPI cards, forecast chart, advisory, invoice table, CSV upload
+  lib/
+    forecast.ts           # pure cash-flow projection engine (the analytical core)
+    llm.ts                # single LLM integration point (Groq)
+    data.ts               # seeded demo dataset
+    csv.ts                # CSV import
+deck/                     # pitch deck build script + generated .pptx/.pdf + demo script
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Pitch materials
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Deck: [`deck/cash-flow-copilot.pdf`](deck/cash-flow-copilot.pdf) (regenerate with
+  `python3 deck/build_pptx.py`)
+- Demo script: [`deck/DEMO_SCRIPT.md`](deck/DEMO_SCRIPT.md)
+- Submission copy: [`SUBMISSION.md`](SUBMISSION.md)
+
+---
+
+Solo build by Sankararao Seerapu · HackLabify V1.0 · AI Innovation Sprint
