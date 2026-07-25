@@ -96,49 +96,52 @@ presentable in a short finale slot — not scope that cannot ship in two days.
 - Bring: laptop, chargers, valid ID. Provided on-site: power, Wi-Fi, refreshments.
 - Support channel: the HackLabify **WhatsApp community group**, plus Instagram / LinkedIn.
 
-## Architecture
+## Architecture — modular two tiers
 
-Single Next.js (App Router) app — UI and API routes in one project.
+**Backend owns all logic; frontend is pure UI.** They talk over HTTP.
 
-- `src/app/page.tsx` — the dashboard (client-driven).
-- `src/app/api/advisory/` — AI weekly advisory endpoint (LLM via Groq, with a
-  deterministic mock fallback when `GROQ_API_KEY` is absent so the demo never breaks).
-- `src/lib/llm.ts` — the single LLM integration point (Groq SDK, open-source Llama 3.3).
-  Swap providers here without touching the forecast engine or UI.
-- `backend/main.py` — OPTIONAL Python/FastAPI backend exposing the same two AI endpoints
-  (same request/response shape + Groq/mock logic). Run with `uv run backend/main.py`
-  (port 8000). The frontend uses it only when `NEXT_PUBLIC_API_BASE` is set (via
-  `src/lib/api.ts`); unset = built-in Next.js routes (default). Both are kept working.
-- `src/app/api/draft-email/` — AI invoice-reminder email drafting (same fallback pattern).
-- `src/lib/forecast.ts` — **pure** cash-flow projection engine (no I/O). The analytical
-  heart: learns each customer's payment delay from paid-invoice history (global fallback),
-  projects best/expected/worst confidence bands, supports what-if options
-  (`chaseRecommended` / `deferNonEssential`), and finds the minimal set of invoices to
-  chase. Takes `computeForecast(data, options)`.
-- `src/lib/data.ts` — seeded demo dataset (invoices + expenses) + TypeScript types.
-- `src/lib/csv.ts` — CSV parsing for the live-upload path.
-- `src/components/` — dashboard UI (KPI cards, forecast chart, invoice table, advisory
-  panel). Hand-built with Tailwind v4 (no component library, to avoid version friction).
+**`backend/` — Python / FastAPI** (run: `cd backend && uv run main.py`, port 8000):
+- `main.py` — app + CORS + routes: `GET /api/demo-data`, `POST /api/forecast`,
+  `POST /api/advisory`, `POST /api/draft-email`.
+- `forecast.py` — the cash-flow engine: learns per-customer payment delay from paid-invoice
+  history (global fallback), best/expected/worst bands, what-if options
+  (`chaseRecommended`/`deferNonEssential`), minimal chase set. `compute_forecast(data, options)`.
+- `services.py` — AI advisory + email drafting (builds prompts, deterministic mock fallback).
+- `llm.py` — Groq client (`has_key`, `llm_text`). `data.py` — seed. `models.py` — Pydantic
+  contract. `format.py` — ₹ / date helpers. `pyproject.toml` — deps (uv).
 
-**Design principle:** the AI *augments* a deterministic engine — the forecast math is
-pure and always works; the LLM (Groq · Llama 3.3) adds explanation + drafted actions on
-top. If the API is down, the app still fully functions on the mock fallback. Never demo
-on uncertain state.
+**`src/` — Next.js / React** (run: `npm run dev`, port 3000):
+- `app/page.tsx` — dashboard shell; fetches demo-data + forecast from the backend, holds
+  what-if state, renders loading / backend-unreachable states.
+- `lib/api.ts` — the **only** backend link: typed `fetchDemoData` / `fetchForecast` /
+  `fetchAdvisory` / `draftEmail`. Base URL from `NEXT_PUBLIC_API_BASE` (default `:8000`).
+- `lib/types.ts` — the shared API contract (mirrors the Pydantic models). `lib/csv.ts` —
+  client-side CSV parse (input handling). `components/` — KPI cards, forecast chart (+band),
+  advisory, what-if, learned-behaviour, invoice table. Tailwind v4, no component library.
 
-## Build & Run
+**Design principle:** the forecast is transparent math that always runs; the LLM (Groq ·
+Llama 3.3) only adds explanation + drafted emails, with a deterministic fallback when no
+key. The frontend renders — it computes nothing.
+
+## Build & Run (two services)
+
+Both read the repo-root `.env.local`. Two terminals:
 
 ```bash
-npm install          # install dependencies (first time)
-npm run dev          # dev server at http://localhost:3000
-npm run build        # production build (run before demo to catch errors)
-npm start            # serve the production build
-npm run lint         # eslint
+# 1) backend — Python API on :8000 (auto-installs deps)
+cd backend && uv run main.py
+
+# 2) frontend — Next.js UI on :3000
+npm install          # first time
+npm run dev
 ```
 
-**AI setup (optional but recommended for the real demo):** get a free key at
-https://console.groq.com and put it in `.env.local` as `GROQ_API_KEY=...` (git-ignored;
-optional `GROQ_MODEL` overrides the default `llama-3.3-70b-versatile`). Without it, AI
-endpoints return the deterministic mock so the app is always demoable.
+Open http://localhost:3000 (frontend needs the backend up). Other: `npm run build`,
+`npm run lint`.
+
+**AI setup:** free key at https://console.groq.com → `.env.local` as `GROQ_API_KEY=...`
+(git-ignored; optional `GROQ_MODEL`). Without it, the backend returns deterministic mocks
+so the app is always demoable.
 
 **Two deadlines to build against:**
 - **Online evaluation (closes 25 Jul):** a clickable prototype + pitch to get shortlisted.

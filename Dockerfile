@@ -7,6 +7,10 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# The frontend needs the backend URL at BUILD time (Next.js inlines NEXT_PUBLIC_*).
+# Pass it: docker build --build-arg NEXT_PUBLIC_API_BASE=https://your-backend ...
+ARG NEXT_PUBLIC_API_BASE
+ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE
 RUN npm run build
 
 # ---- runtime stage ----
