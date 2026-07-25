@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import { Mail, Check, X, Sparkles, RefreshCw } from "lucide-react";
-import type { RankedInvoice } from "@/lib/forecast";
-import type { Tone } from "@/app/api/draft-email/route";
+import type { RankedInvoice, Tone } from "@/lib/types";
 import { inr, shortDate } from "@/lib/format";
-import { apiUrl } from "@/lib/api";
+import { draftEmail } from "@/lib/api";
 
 const statusStyle: Record<string, string> = {
   overdue: "bg-[var(--danger-soft)] text-[var(--danger)]",
@@ -35,24 +34,19 @@ export default function InvoiceTable({
     setDraft(null);
     setLoading(true);
     try {
-      const res = await fetch(apiUrl("/api/draft-email"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          businessName,
-          tone: nextTone,
-          invoice: {
-            id: inv.id,
-            customer: inv.customer,
-            email: inv.email,
-            amount: inv.amount,
-            dueDate: inv.dueDate,
-            daysLate: inv.daysLate,
-            status: inv.status,
-          },
-        }),
+      const data = await draftEmail({
+        businessName,
+        tone: nextTone,
+        invoice: {
+          id: inv.id,
+          customer: inv.customer,
+          email: inv.email,
+          amount: inv.amount,
+          dueDate: inv.dueDate,
+          daysLate: inv.daysLate,
+          status: inv.status,
+        },
       });
-      const data = await res.json();
       setDraft({ subject: data.subject, body: data.body });
       setSource(data.source);
     } catch {

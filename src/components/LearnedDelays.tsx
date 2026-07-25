@@ -1,5 +1,5 @@
 import { Brain } from "lucide-react";
-import type { ForecastResult } from "@/lib/forecast";
+import type { ForecastResult } from "@/lib/types";
 
 export default function LearnedDelays({ f }: { f: ForecastResult }) {
   return (

@@ -44,3 +44,6 @@ next-env.d.ts
 # python cache (deck build)
 __pycache__/
 *.pyc
+
+# python venvs (uv)
+.venv/

@@ -1,0 +1,197 @@
+"""Business services: turn a forecast into an AI advisory and draft reminder
+emails. Uses Groq when a key is set, otherwise deterministic templates."""
+
+import re
+
+from forecast import compute_forecast
+from format import inr, long_date
+from llm import has_key, llm_text
+from models import BusinessData, DraftEmailRequest, ForecastOptions
+
+
+# ---------------------------------------------------------------- advisory
+def _summary(data: BusinessData, options: ForecastOptions) -> dict:
+    f = compute_forecast(data, options)
+    recommended = [
+        {
+            "id": i["id"],
+            "customer": i["customer"],
+            "amount": i["amount"],
+            "expectedDate": i["expectedDate"],
+            "daysLate": i["daysLate"],
+            "avertsShortfall": i["avertsShortfall"],
+        }
+        for i in f["rankedInvoices"]
+        if i["recommended"]
+    ]
+    deferrable = [
+        {"label": e.label, "amount": e.amount, "date": e.date}
+        for e in data.expenses
+        if (not e.essential and e.date >= data.asOf)
+    ]
+    return {
+        "businessName": data.businessName,
+        "asOf": data.asOf,
+        "openingBalance": data.openingBalance,
+        "minBalance": f["minBalance"],
+        "minBalanceDate": f["minBalanceDate"],
+        "endingBalance": f["endingBalance"],
+        "safetyBuffer": data.safetyBuffer,
+        "shortfall": f["shortfall"],
+        "overdueTotal": f["overdueTotal"],
+        "outstandingTotal": f["outstandingTotal"],
+        "dso": f["dso"],
+        "recommended": recommended,
+        "deferrableExpenses": deferrable,
+        "broughtForward": f["recommendedChase"]["broughtForward"],
+        "avertsShortfall": f["recommendedChase"]["avertsShortfall"],
+    }
+
+
+def _mock_advisory(d: dict) -> str:
+    lines = []
+    sf = d.get("shortfall")
+    if sf:
+        lines.append(
+            f"⚠️ Heads up: at the current pace your cash dips to {inr(d['minBalance'])} on "
+            f"{long_date(d['minBalanceDate'])} — that's {inr(sf['amount'])} below your "
+            f"{inr(d['safetyBuffer'])} safety buffer."
+        )
+        chase = [r for r in d["recommended"] if r["avertsShortfall"]]
+        if chase:
+            names = " and ".join(f"{c['id']} ({c['customer']}, {inr(c['amount'])})" for c in chase)
+            lines.append(
+                f"Do this week: chase {names}. Pulling {inr(d['broughtForward'])} forward covers "
+                f"the gap and keeps you above buffer."
+            )
+        if d["deferrableExpenses"]:
+            e = d["deferrableExpenses"][0]
+            lines.append(
+                f'If a customer stalls, defer "{e["label"]}" ({inr(e["amount"])}) as a backup — '
+                f"it's non-essential this cycle."
+            )
+    else:
+        lines.append(
+            f"✅ You're clear: cash stays above your {inr(d['safetyBuffer'])} buffer across the "
+            f"horizon (low point {inr(d['minBalance'])} on {long_date(d['minBalanceDate'])})."
+        )
+        if d["overdueTotal"] > 0:
+            lines.append(
+                f"Still worth doing: collect the {inr(d['overdueTotal'])} in overdue invoices to "
+                f"rebuild your runway."
+            )
+    lines.append(
+        f"Receivables: {inr(d['overdueTotal'])} overdue, {inr(d['outstandingTotal'])} outstanding · "
+        f"DSO ≈ {d['dso']} days."
+    )
+    return "\n\n".join(lines)
+
+
+def advisory(data: BusinessData, options: ForecastOptions) -> dict:
+    d = _summary(data, options)
+    if not has_key():
+        return {"advisory": _mock_advisory(d), "source": "mock"}
+    try:
+        system = (
+            "You are a sharp, practical cash-flow advisor for a small business owner in India. "
+            "Write a short weekly advisory (max ~90 words) in plain language — no jargon. "
+            "Lead with the single most important action. Reference specific invoice IDs, customers, "
+            "amounts (in ₹) and dates from the data. Be direct and calm, not alarmist. "
+            "Use at most 3 short paragraphs; no headings, no markdown lists."
+        )
+        sf = d["shortfall"]
+        rec_str = "; ".join(
+            f"{r['id']}/{r['customer']}/{inr(r['amount'])}/expected {r['expectedDate']}/"
+            f"{r['daysLate']}d late{'/averts shortfall' if r['avertsShortfall'] else ''}"
+            for r in d["recommended"]
+        ) or "none"
+        defer_str = "; ".join(
+            f"{e['label']}/{inr(e['amount'])}/{e['date']}" for e in d["deferrableExpenses"]
+        ) or "none"
+        user = (
+            f"Business: {d['businessName']}. As of {d['asOf']}.\n"
+            f"Opening cash {inr(d['openingBalance'])}, safety buffer {inr(d['safetyBuffer'])}.\n"
+            f"Projected low point: {inr(d['minBalance'])} on {d['minBalanceDate']}. "
+            f"Ending: {inr(d['endingBalance'])}.\n"
+            + (f"SHORTFALL: {inr(sf['amount'])} below buffer on {sf['date']}.\n" if sf else "No shortfall — stays above buffer.\n")
+            + f"Overdue receivables {inr(d['overdueTotal'])}, outstanding {inr(d['outstandingTotal'])}, DSO ~{d['dso']} days.\n"
+            f"Recommended to chase: {rec_str}.\n"
+            f"Chasing them brings {inr(d['broughtForward'])} forward "
+            f"({'closes the gap' if d['avertsShortfall'] else 'helps but may not fully close it'}).\n"
+            f"Deferrable expenses: {defer_str}."
+        )
+        return {"advisory": llm_text(system, user, 600, 0.4), "source": "groq"}
+    except Exception as err:
+        print("advisory: LLM call failed, using mock:", err)
+        return {"advisory": _mock_advisory(d), "source": "mock"}
+
+
+# ---------------------------------------------------------------- draft email
+def _mock_email(req: DraftEmailRequest) -> dict:
+    inv = req.invoice
+    business, tone = req.businessName, req.tone
+    amt, due, late, cust = inr(inv.amount), long_date(inv.dueDate), inv.daysLate, inv.customer
+    if tone == "final":
+        return {
+            "subject": f"Final reminder — invoice {inv.id} ({amt}) now {late} days overdue",
+            "body": (
+                f"Dear {cust},\n\nDespite our earlier reminders, invoice {inv.id} for {amt}, due on {due}, "
+                f"remains unpaid — now {late} days overdue.\n\nWe'd like to resolve this amicably. Please arrange "
+                f"payment within 3 working days, or reply so we can agree a plan. If it helps, we're happy to share "
+                f"payment details again.\n\nThank you for your prompt attention.\n\nRegards,\n{business}"
+            ),
+        }
+    if tone == "firm":
+        return {
+            "subject": f"Reminder — invoice {inv.id} ({amt}) is overdue",
+            "body": (
+                f"Hi {cust},\n\nA quick follow-up: invoice {inv.id} for {amt} was due on {due} and is now "
+                f"{late} days past due.\n\nCould you let us know when we can expect payment? If it's already on its "
+                f"way, please ignore this. Happy to resend the invoice or payment details if useful.\n\nThanks so much,\n{business}"
+            ),
+        }
+    return {
+        "subject": f"Gentle reminder — invoice {inv.id} ({amt})",
+        "body": (
+            f"Hi {cust},\n\nHope you're well! Just a friendly nudge that invoice {inv.id} for {amt} (due {due}) is "
+            f"still showing as unpaid on our side.\n\nWould you be able to take a look when you get a moment? Let me "
+            f"know if you need anything from us to process it.\n\nWarm regards,\n{business}"
+        ),
+    }
+
+
+def _parse_subject_body(text: str) -> dict:
+    m = re.search(r"subject\s*:\s*(.+)", text, re.IGNORECASE)
+    if m:
+        return {"subject": m.group(1).strip(), "body": text[m.end():].strip() or text}
+    first, _, rest = text.partition("\n")
+    return {"subject": first.strip(), "body": rest.strip() or text}
+
+
+def draft_email(req: DraftEmailRequest) -> dict:
+    if not has_key():
+        return {**_mock_email(req), "source": "mock"}
+    try:
+        tone_guide = {
+            "friendly": "warm and light — a first gentle nudge, assume good faith",
+            "firm": "polite but clearer — a second follow-up that asks for a payment date",
+            "final": "professional and firm — a final reminder with a clear deadline, still courteous",
+        }
+        inv = req.invoice
+        system = (
+            "You draft short payment-reminder emails for a small business in India. "
+            "Return the email as 'Subject: <line>' on the first line, then a blank line, then the body. "
+            "Keep it under 130 words, courteous, and specific. Sign off with the business name. "
+            "No markdown, no placeholders like [amount] — use the real values given."
+        )
+        user = (
+            f"From: {req.businessName}\n"
+            f"To customer: {inv.customer} <{inv.email}>\n"
+            f"Invoice {inv.id} for {inr(inv.amount)}, due {long_date(inv.dueDate)}, currently {inv.daysLate} "
+            f"days late (status: {inv.status}).\n"
+            f"Tone: {tone_guide.get(req.tone, tone_guide['friendly'])}."
+        )
+        return {**_parse_subject_body(llm_text(system, user, 500, 0.6)), "source": "groq"}
+    except Exception as err:
+        print("draft-email: LLM call failed, using mock:", err)
+        return {**_mock_email(req), "source": "mock"}

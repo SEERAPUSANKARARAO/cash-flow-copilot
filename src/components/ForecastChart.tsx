@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { ForecastResult } from "@/lib/forecast";
+import type { ForecastResult } from "@/lib/types";
 import { inr, inrCompact, shortDate } from "@/lib/format";
 
 // Concrete hex — NOT CSS vars. Recharts renders colours as SVG attributes, and

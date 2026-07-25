@@ -1,6 +1,8 @@
-// Domain model for the SMB Cash-Flow Copilot.
+// Shared types = the API contract with the Python backend. The frontend holds
+// NO business logic — only these shapes and the UI that renders them.
 
 export type InvoiceStatus = "paid" | "outstanding" | "overdue";
+export type Tone = "friendly" | "firm" | "final";
 
 export interface Invoice {
   id: string;
@@ -10,33 +12,84 @@ export interface Invoice {
   issueDate: string; // ISO yyyy-mm-dd
   dueDate: string; // ISO yyyy-mm-dd
   status: InvoiceStatus;
-  paidDate?: string; // ISO — when a paid invoice actually landed (used to learn delays)
+  paidDate?: string; // ISO — when a paid invoice actually landed
 }
 
 export interface Expense {
   id: string;
   label: string;
   category: string;
-  amount: number; // INR outflow (positive)
-  date: string; // ISO yyyy-mm-dd it hits the account
-  essential: boolean; // false => can be deferred
+  amount: number;
+  date: string;
+  essential: boolean;
 }
 
 export interface BusinessData {
   businessName: string;
-  currency: string; // "INR"
+  currency: string;
   openingBalance: number;
-  asOf: string; // ISO date treated as "today" (anchored for a deterministic demo)
-  safetyBuffer: number; // minimum cash we want to keep on hand
-  paymentDelayDays: number; // fallback delay for customers with no payment history
-  paymentDelaySpreadDays: number; // ± spread used for the best/worst confidence band
-  horizonDays: number; // forecast horizon
+  asOf: string;
+  safetyBuffer: number;
+  paymentDelayDays: number;
+  paymentDelaySpreadDays: number;
+  horizonDays: number;
   invoices: Invoice[];
   expenses: Expense[];
 }
 
-// What-if levers the user can toggle on the dashboard.
 export interface ForecastOptions {
-  chaseRecommended?: boolean; // recommended invoices get paid early (accelerated)
-  deferNonEssential?: boolean; // non-essential expenses pushed out of the window
+  chaseRecommended?: boolean;
+  deferNonEssential?: boolean;
+}
+
+// ---- Forecast result (returned by POST /api/forecast) ----
+
+export interface ForecastPoint {
+  date: string;
+  balance: number;
+  balanceBest: number;
+  balanceWorst: number;
+  band: [number, number];
+  inflow: number;
+  outflow: number;
+}
+
+export interface RankedInvoice extends Invoice {
+  expectedDate: string;
+  daysLate: number;
+  learnedDelay: number | null;
+  recommended: boolean;
+  avertsShortfall: boolean;
+}
+
+export interface LearnedDelay {
+  customer: string;
+  avgDelayDays: number;
+  samples: number;
+}
+
+export interface ForecastResult {
+  points: ForecastPoint[];
+  openingBalance: number;
+  safetyBuffer: number;
+  horizonDays: number;
+  paymentDelayDays: number;
+  asOf: string;
+  minBalance: number;
+  minBalanceDate: string;
+  endingBalance: number;
+  totalInflow: number;
+  totalOutflow: number;
+  shortfall: { date: string; amount: number } | null;
+  outstandingTotal: number;
+  overdueTotal: number;
+  dso: number;
+  rankedInvoices: RankedInvoice[];
+  recommendedChase: {
+    invoiceIds: string[];
+    broughtForward: number;
+    avertsShortfall: boolean;
+  };
+  learnedDelays: LearnedDelay[];
+  options: ForecastOptions;
 }

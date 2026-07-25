@@ -2,68 +2,28 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Sparkles, RefreshCw } from "lucide-react";
-import type { ForecastResult } from "@/lib/forecast";
-import type { AdvisoryRequest } from "@/app/api/advisory/route";
-import { apiUrl } from "@/lib/api";
+import type { BusinessData, ForecastOptions } from "@/lib/types";
+import { fetchAdvisory } from "@/lib/api";
 
 export default function AdvisoryPanel({
-  f,
-  businessName,
-  deferrableExpenses,
+  data,
+  options,
 }: {
-  f: ForecastResult;
-  businessName: string;
-  deferrableExpenses: { label: string; amount: number; date: string }[];
+  data: BusinessData;
+  options: ForecastOptions;
 }) {
   const [advisory, setAdvisory] = useState("");
   const [source, setSource] = useState<"groq" | "mock" | "">("");
-  const [loading, setLoading] = useState(true); // start in loading so the effect needn't setState synchronously
+  const [loading, setLoading] = useState(true);
 
-  const buildBody = useCallback(
-    (): AdvisoryRequest => ({
-      businessName,
-      asOf: f.asOf,
-      openingBalance: f.openingBalance,
-      minBalance: f.minBalance,
-      minBalanceDate: f.minBalanceDate,
-      endingBalance: f.endingBalance,
-      safetyBuffer: f.safetyBuffer,
-      shortfall: f.shortfall,
-      overdueTotal: f.overdueTotal,
-      outstandingTotal: f.outstandingTotal,
-      dso: f.dso,
-      recommended: f.rankedInvoices
-        .filter((i) => i.recommended)
-        .map((i) => ({
-          id: i.id,
-          customer: i.customer,
-          amount: i.amount,
-          expectedDate: i.expectedDate,
-          daysLate: i.daysLate,
-          avertsShortfall: i.avertsShortfall,
-        })),
-      deferrableExpenses,
-      broughtForward: f.recommendedChase.broughtForward,
-      avertsShortfall: f.recommendedChase.avertsShortfall,
-    }),
-    [f, businessName, deferrableExpenses],
-  );
-
-  // Fetch helper — every setState happens AFTER an await, so this is safe to
-  // call from an effect without tripping react-hooks/set-state-in-effect.
+  // Every setState happens after an await, so this is safe to call from an effect.
   const call = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const res = await fetch(apiUrl("/api/advisory"), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(buildBody()),
-          signal,
-        });
-        const data = await res.json();
+        const d = await fetchAdvisory(data, options, signal);
         if (signal?.aborted) return;
-        setAdvisory(data.advisory);
-        setSource(data.source);
+        setAdvisory(d.advisory);
+        setSource(d.source);
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
         setAdvisory("Could not generate advisory. Please try again.");
@@ -72,21 +32,18 @@ export default function AdvisoryPanel({
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [buildBody],
+    [data, options],
   );
 
   useEffect(() => {
     const ac = new AbortController();
-    // Data-fetch on mount / when inputs change. `call` performs every setState
-    // AFTER an await, so there is no synchronous cascading render — the lint
-    // heuristic can't see through the async boundary, so it's disabled here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     call(ac.signal);
     return () => ac.abort();
   }, [call]);
 
   function refresh() {
-    setLoading(true); // in an event handler — allowed
+    setLoading(true);
     call();
   }
 

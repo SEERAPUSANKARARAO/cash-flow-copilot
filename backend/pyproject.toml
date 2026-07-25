@@ -1,0 +1,12 @@
+[project]
+name = "cashflow-copilot-backend"
+version = "1.0.0"
+description = "Python/FastAPI backend for Cash-Flow Copilot — forecast engine + AI endpoints"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "groq>=0.11",
+    "python-dotenv>=1.0",
+    "pydantic>=2.7",
+]

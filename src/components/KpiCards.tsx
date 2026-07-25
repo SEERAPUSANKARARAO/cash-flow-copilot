@@ -1,4 +1,4 @@
-import type { ForecastResult } from "@/lib/forecast";
+import type { ForecastResult } from "@/lib/types";
 import { inr, longDate } from "@/lib/format";
 
 function StatCard({

@@ -1,7 +1,7 @@
 "use client";
 
 import { Sliders } from "lucide-react";
-import type { ForecastResult } from "@/lib/forecast";
+import type { ForecastResult } from "@/lib/types";
 import type { ForecastOptions } from "@/lib/types";
 import { inr, shortDate } from "@/lib/format";
 
