@@ -1,6 +1,15 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["python-pptx>=1.0"]
+# ///
 """Builds the HackLabify V1.0 pitch deck for the SMB Cash-Flow Copilot.
 
-Run:  python3 deck/build_pptx.py
+Run (recommended — auto-installs deps in an isolated env, no pip needed):
+    uv run deck/build_pptx.py
+
+Or with plain Python (requires `pip install python-pptx` first):
+    python3 deck/build_pptx.py
+
 Outputs deck/cash-flow-copilot.pptx (+ .pdf if LibreOffice is available).
 Regenerate this file rather than hand-editing the .pptx.
 """

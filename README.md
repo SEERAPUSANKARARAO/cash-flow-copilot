@@ -99,7 +99,7 @@ deck/                     # pitch deck build script + generated .pptx/.pdf + dem
 ## Pitch materials
 
 - Deck: [`deck/cash-flow-copilot.pdf`](deck/cash-flow-copilot.pdf) (regenerate with
-  `python3 deck/build_pptx.py`)
+  `uv run deck/build_pptx.py` — auto-installs deps; or `python3 deck/build_pptx.py`)
 - Demo script: [`deck/DEMO_SCRIPT.md`](deck/DEMO_SCRIPT.md)
 - Submission copy: [`SUBMISSION.md`](SUBMISSION.md)
 

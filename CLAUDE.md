@@ -148,7 +148,8 @@ the −₹20k/12-Aug crunch that chasing INV-1030 averts). Not tested against a 
 ## Submission materials (`deck/`)
 
 - `deck/build_pptx.py` — regenerates the pitch deck (edit this, not the `.pptx`). Run
-  `python3 deck/build_pptx.py` → `deck/cash-flow-copilot.pptx` + `.pdf` (7 slides:
+  `uv run deck/build_pptx.py` (auto-installs deps via PEP 723; or `python3 deck/build_pptx.py`)
+  → `deck/cash-flow-copilot.pptx` + `.pdf` (7 slides:
   title → problem → solution → live demo → how it works → rubric → built/roadmap/ask).
   Uses the copied `deck/pptx_builder.py` toolkit.
 - `deck/DEMO_SCRIPT.md` — the rehearsed 2-minute finale walkthrough + online-eval video plan.
