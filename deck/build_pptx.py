@@ -81,9 +81,9 @@ footer(sl, th, "Cash-Flow Copilot", 2)
 sl = s[2]; clear(sl)
 header(sl, th, "Forecast the crunch — then act on it")
 pillar(sl, th, 0.5, 1.3, 2.9, 2.35, "1 · PREDICT",
-       ["Projects daily cash 30–60 days out",
-        "Flags the exact day you dip below your safety buffer",
-        "Explains why, in plain language"],
+       ["Learns each customer's real payment timing",
+        "Projects daily cash 30–60 days out, with best/worst bands",
+        "Flags the exact day you dip below buffer"],
        "See the crunch weeks early")
 pillar(sl, th, 3.55, 1.3, 2.9, 2.35, "2 · PRIORITISE",
        ["Ranks unpaid invoices by impact",
@@ -164,10 +164,10 @@ footer(sl, th, "Cash-Flow Copilot", 6)
 sl = s[6]; clear(sl)
 header(sl, th, "Working today · what's next")
 pillar(sl, th, 0.5, 1.3, 4.35, 2.55, "SHIPPED (demo-ready)",
-       ["60-day cash-flow forecast + shortfall detection",
-        "AI weekly advisory in plain language",
-        "Ranked invoices + AI-drafted reminder emails",
-        "One-click approve & send flow",
+       ["60-day forecast + best/worst confidence bands",
+        "Learns each customer's payment behaviour",
+        "AI advisory + one-click reminder emails",
+        "What-if simulator (chase / defer)",
         "CSV import · deterministic fallback"],
        "A real, clickable product — not slides")
 pillar(sl, th, 5.15, 1.3, 4.35, 2.55, "ROADMAP",

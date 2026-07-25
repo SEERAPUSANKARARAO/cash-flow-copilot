@@ -22,12 +22,16 @@ which invoices to chase, and writes the reminder emails for them.
 ## What it does
 
 1. **Forecasts** the bank balance day-by-day for 60 days and flags the exact date cash
-   drops below a safe buffer.
-2. **Advises** — a plain-language "what to do this week" from an LLM.
-3. **Prioritises** — ranks the smallest set of unpaid invoices to chase to close the gap.
-4. **Acts** — one-click AI-drafted reminder emails (friendly / firm / final tone) that the
+   drops below a safe buffer — with best/expected/worst **confidence bands**.
+2. **Learns** each customer's real payment delay from their paid-invoice history, instead
+   of assuming everyone pays on the same schedule.
+3. **Advises** — a plain-language "what to do this week" from an LLM.
+4. **Prioritises** — ranks the smallest set of unpaid invoices to chase to close the gap.
+5. **Simulates** — a what-if toggle: chase invoices / defer expenses and watch the crunch
+   move live.
+6. **Acts** — one-click AI-drafted reminder emails (friendly / firm / final tone) that the
    owner approves and sends.
-5. **Runs on your data** — upload an invoices CSV and the forecast re-runs live.
+7. **Runs on your data** — upload an invoices CSV and the forecast re-runs live.
 
 ### The demo story (seeded data)
 

@@ -110,8 +110,11 @@ Single Next.js (App Router) app — UI and API routes in one project.
   (port 8000). The frontend uses it only when `NEXT_PUBLIC_API_BASE` is set (via
   `src/lib/api.ts`); unset = built-in Next.js routes (default). Both are kept working.
 - `src/app/api/draft-email/` — AI invoice-reminder email drafting (same fallback pattern).
-- `src/lib/forecast.ts` — **pure** cash-flow projection engine (no I/O, easy to reason
-  about and demo). This is the analytical heart of the product.
+- `src/lib/forecast.ts` — **pure** cash-flow projection engine (no I/O). The analytical
+  heart: learns each customer's payment delay from paid-invoice history (global fallback),
+  projects best/expected/worst confidence bands, supports what-if options
+  (`chaseRecommended` / `deferNonEssential`), and finds the minimal set of invoices to
+  chase. Takes `computeForecast(data, options)`.
 - `src/lib/data.ts` — seeded demo dataset (invoices + expenses) + TypeScript types.
 - `src/lib/csv.ts` — CSV parsing for the live-upload path.
 - `src/components/` — dashboard UI (KPI cards, forecast chart, invoice table, advisory

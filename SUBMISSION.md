@@ -26,6 +26,11 @@ Cash-Flow Copilot forecasts a business's bank balance day-by-day, flags the exac
 **Key features**
 
 - 60-day cash-flow forecast with a clear, dated shortfall warning.
+- **Per-customer payment learning** — learns each customer's real payment delay from
+  their paid-invoice history, instead of a flat assumption.
+- **Confidence bands** — best / expected / worst-case cash lines, not a single guess.
+- **What-if simulator** — toggle "chase the recommended invoices" or "defer non-essential
+  expenses" and watch the crunch move in real time.
 - AI "what to do this week" advisory in plain language.
 - Ranked receivables — the smallest set of invoices to chase to avert the crunch.
 - One-click AI-drafted reminder emails (friendly / firm / final tone), with approve-to-send.
@@ -34,7 +39,13 @@ Cash-Flow Copilot forecasts a business's bank balance day-by-day, flags the exac
 
 **How it works**
 
-A transparent, deterministic forecasting engine (pure calculation — no black box) does the prediction: it projects expected invoice payments against scheduled expenses to find the low point. An open-source Llama 3.3 model (via the Groq API) sits on top to explain the forecast and draft the collection emails. If the model is unavailable, built-in templates keep every feature working.
+A transparent, deterministic forecasting engine (pure calculation — no black box) does the
+prediction: it **learns each customer's typical payment delay from history**, projects
+expected payments against scheduled expenses to find the low point, and shows a best/worst
+confidence band. An open-source Llama 3.3 model (via the Groq API) sits on top to explain
+the forecast and draft the collection emails. If the model is unavailable, built-in
+templates keep every feature working. Optional Python/FastAPI backend mirrors the AI
+endpoints.
 
 **Tech stack**
 
