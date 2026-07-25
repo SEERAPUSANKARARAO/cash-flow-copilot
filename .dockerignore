@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.gitignore
+# never bake secrets into the image (HF injects GROQ_API_KEY as a Space secret)
+.env*
+npm-debug.log*
+.DS_Store
+Dockerfile
+.dockerignore
+# not needed at runtime
+deck
+docs
+*.md

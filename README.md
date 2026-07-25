@@ -1,3 +1,13 @@
+---
+title: Cash-Flow Copilot
+emoji: 💸
+colorFrom: indigo
+colorTo: purple
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # Cash-Flow Copilot
 
 **AI that predicts a small business's cash crunch — and drafts the invoice chases to prevent it.**
