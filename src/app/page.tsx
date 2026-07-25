@@ -4,18 +4,21 @@ import { useMemo, useState } from "react";
 import { Wallet } from "lucide-react";
 import { seedData } from "@/lib/data";
 import { computeForecast } from "@/lib/forecast";
-import type { BusinessData, Invoice } from "@/lib/types";
+import type { BusinessData, ForecastOptions, Invoice } from "@/lib/types";
 import KpiCards from "@/components/KpiCards";
 import ForecastChart from "@/components/ForecastChart";
 import AdvisoryPanel from "@/components/AdvisoryPanel";
+import WhatIfControls from "@/components/WhatIfControls";
+import LearnedDelays from "@/components/LearnedDelays";
 import InvoiceTable from "@/components/InvoiceTable";
 import CsvUpload from "@/components/CsvUpload";
 
 export default function Home() {
   const [data, setData] = useState<BusinessData>(seedData);
   const [isCustom, setIsCustom] = useState(false);
+  const [whatIf, setWhatIf] = useState<ForecastOptions>({});
 
-  const forecast = useMemo(() => computeForecast(data), [data]);
+  const forecast = useMemo(() => computeForecast(data, whatIf), [data, whatIf]);
 
   const deferrableExpenses = useMemo(
     () =>
@@ -71,6 +74,11 @@ export default function Home() {
               deferrableExpenses={deferrableExpenses}
             />
           </div>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          <WhatIfControls f={forecast} options={whatIf} onChange={setWhatIf} />
+          <LearnedDelays f={forecast} />
         </div>
 
         <InvoiceTable
