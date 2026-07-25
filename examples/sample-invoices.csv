@@ -1,0 +1,7 @@
+id,customer,email,amount,issueDate,dueDate,status
+INV-3001,Sunrise Cafe,ap@sunrise.in,160000,2026-06-18,2026-07-18,overdue
+INV-3002,Delta Corp,billing@delta.com,280000,2026-07-05,2026-08-04,outstanding
+INV-3003,Novena Retail,accounts@novena.in,90000,2026-07-12,2026-08-11,outstanding
+INV-3004,Harbor Foods,pay@harborfoods.in,210000,2026-07-01,2026-07-28,overdue
+INV-3005,Peak Design,ap@peakdesign.co,120000,2026-07-20,2026-08-19,outstanding
+INV-3006,Lumen Labs,finance@lumen.io,75000,2026-07-08,2026-08-07,outstanding
