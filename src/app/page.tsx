@@ -15,6 +15,7 @@ import AdvisoryPanel from "@/components/AdvisoryPanel";
 import WhatIfControls from "@/components/WhatIfControls";
 import LearnedDelays from "@/components/LearnedDelays";
 import InvoiceTable from "@/components/InvoiceTable";
+import AddInvoiceForm from "@/components/AddInvoiceForm";
 import CsvUpload from "@/components/CsvUpload";
 
 export default function Home() {
@@ -56,6 +57,11 @@ export default function Home() {
     setError("");
     fetchDemoData().then(setData).catch(() => setError("connect"));
     setIsCustom(false);
+  }
+
+  function handleAddInvoice(inv: Invoice) {
+    setData((prev) => (prev ? { ...prev, invoices: [...prev.invoices, inv] } : prev));
+    setIsCustom(true);
   }
 
   const header = (
@@ -137,6 +143,8 @@ export default function Home() {
           invoices={forecast.rankedInvoices}
           businessName={data.businessName}
         />
+
+        <AddInvoiceForm asOf={data.asOf} onAdd={handleAddInvoice} />
 
         <CsvUpload
           asOf={data.asOf}
