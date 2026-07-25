@@ -72,3 +72,28 @@ export const draftEmail = (body: DraftEmailBody) =>
     "/api/draft-email",
     body,
   );
+
+export interface ExtractedInvoice {
+  customer: string | null;
+  amount: number | null;
+  dueDate: string | null;
+  email: string | null;
+  source?: string;
+  error?: string;
+}
+
+/** Upload a PDF invoice — the backend reads it and extracts the fields. */
+export async function extractInvoice(file: File): Promise<ExtractedInvoice> {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch(url("/api/extract-invoice"), {
+    method: "POST",
+    body: fd,
+  });
+  if (!res.ok) throw new Error(`extract-invoice failed (${res.status})`);
+  return res.json() as Promise<ExtractedInvoice>;
+}
+
+/** Extract fields from raw invoice text (e.g. OCR'd from a photo in the browser). */
+export const extractText = (text: string) =>
+  post<ExtractedInvoice>("/api/extract-text", { text });

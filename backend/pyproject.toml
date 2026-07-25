@@ -9,4 +9,6 @@ dependencies = [
     "groq>=0.11",
     "python-dotenv>=1.0",
     "pydantic>=2.7",
+    "python-multipart>=0.0.9",
+    "pypdf>=4.0",
 ]

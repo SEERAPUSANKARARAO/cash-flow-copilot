@@ -1,11 +1,13 @@
 """Business services: turn a forecast into an AI advisory and draft reminder
 emails. Uses Groq when a key is set, otherwise deterministic templates."""
 
+import io
+import json
 import re
 
 from forecast import compute_forecast
 from format import inr, long_date
-from llm import has_key, llm_text
+from llm import has_key, llm_from_text, llm_text
 from models import BusinessData, DraftEmailRequest, ForecastOptions
 
 
@@ -166,6 +168,89 @@ def _parse_subject_body(text: str) -> dict:
         return {"subject": m.group(1).strip(), "body": text[m.end():].strip() or text}
     first, _, rest = text.partition("\n")
     return {"subject": first.strip(), "body": rest.strip() or text}
+
+
+# ---------------------------------------------------------------- read an invoice file
+_EXTRACT_PROMPT = (
+    "You are reading a business invoice. Extract these fields and return ONLY a JSON object "
+    "(no prose, no markdown fences): "
+    '{"customer": the name of the client/company who owes the money (the bill-to / payer), '
+    '"amount": the total amount due as a plain number (no currency symbol, no commas), '
+    '"dueDate": the payment due date as "yyyy-mm-dd" (convert from any format; use null if not present), '
+    '"email": the payer\'s email address or null}. '
+    "If a field is unclear, use null."
+)
+
+
+def _parse_json(text: str) -> dict:
+    try:
+        return json.loads(text)
+    except Exception:
+        s, e = text.find("{"), text.rfind("}")
+        if 0 <= s < e:
+            try:
+                return json.loads(text[s : e + 1])
+            except Exception:
+                pass
+    return {}
+
+
+def _num(v) -> float | None:
+    if v in (None, ""):
+        return None
+    try:
+        return float(re.sub(r"[^0-9.]", "", str(v)))
+    except Exception:
+        return None
+
+
+def _fields_from_text(text: str) -> dict:
+    d = _parse_json(llm_from_text(_EXTRACT_PROMPT, text[:6000]))
+    return {
+        "customer": (str(d.get("customer")).strip() if d.get("customer") else None),
+        "amount": _num(d.get("amount")),
+        "dueDate": (d.get("dueDate") or None),
+        "email": (d.get("email") or None),
+        "source": "groq",
+    }
+
+
+def extract_from_text(text: str) -> dict:
+    """Extract invoice fields from raw text (e.g. OCR'd from a photo, client-side)."""
+    if not has_key():
+        return {"error": "Reading invoices needs a Groq API key (set GROQ_API_KEY)."}
+    if not (text or "").strip():
+        return {"error": "No text found — try a clearer photo, or a PDF."}
+    try:
+        return _fields_from_text(text)
+    except Exception as err:
+        print("extract_from_text failed:", err)
+        return {"error": "Could not read the invoice. Please enter it manually."}
+
+
+def extract_invoice(content: bytes, content_type: str, filename: str) -> dict:
+    """Read an uploaded PDF invoice and extract the key fields. (Photos are OCR'd
+    in the browser and sent to extract_from_text.)"""
+    if not has_key():
+        return {"error": "Reading invoices needs a Groq API key (set GROQ_API_KEY)."}
+
+    fn = (filename or "").lower()
+    ct = (content_type or "").lower()
+    is_pdf = "pdf" in ct or fn.endswith(".pdf")
+
+    if not is_pdf:
+        return {"error": "Upload a PDF here; for photos use the Scan button (read in-browser)."}
+    try:
+        from pypdf import PdfReader
+
+        reader = PdfReader(io.BytesIO(content))
+        text = "\n".join((p.extract_text() or "") for p in reader.pages).strip()
+        if not text:
+            return {"error": "Couldn't read text from this PDF (looks scanned — try a photo)."}
+        return _fields_from_text(text)
+    except Exception as err:
+        print("extract_invoice failed:", err)
+        return {"error": "Could not read the PDF. Please enter it manually."}
 
 
 def draft_email(req: DraftEmailRequest) -> dict:

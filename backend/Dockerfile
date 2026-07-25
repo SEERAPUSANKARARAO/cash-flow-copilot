@@ -9,7 +9,7 @@ WORKDIR /app
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 
 COPY pyproject.toml ./
-RUN uv pip install --system fastapi "uvicorn>=0.30" "groq>=0.11" python-dotenv "pydantic>=2.7"
+RUN uv pip install --system fastapi "uvicorn>=0.30" "groq>=0.11" python-dotenv "pydantic>=2.7" "python-multipart>=0.0.9" "pypdf>=4.0"
 
 COPY . .
 

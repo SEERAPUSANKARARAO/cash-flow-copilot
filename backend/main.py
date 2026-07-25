@@ -18,7 +18,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 # Share the same key/config as the frontend (repo-root .env.local).
@@ -28,7 +28,12 @@ import services  # noqa: E402
 from data import seed_data  # noqa: E402
 from forecast import compute_forecast  # noqa: E402
 from llm import has_key  # noqa: E402
-from models import AdvisoryRequest, DraftEmailRequest, ForecastRequest  # noqa: E402
+from models import (  # noqa: E402
+    AdvisoryRequest,
+    DraftEmailRequest,
+    ExtractTextRequest,
+    ForecastRequest,
+)
 
 app = FastAPI(title="Cash-Flow Copilot API", version="1.0.0")
 app.add_middleware(
@@ -62,6 +67,17 @@ def advisory(req: AdvisoryRequest):
 @app.post("/api/draft-email")
 def draft_email(req: DraftEmailRequest):
     return services.draft_email(req)
+
+
+@app.post("/api/extract-invoice")
+async def extract_invoice(file: UploadFile = File(...)):
+    content = await file.read()
+    return services.extract_invoice(content, file.content_type or "", file.filename or "")
+
+
+@app.post("/api/extract-text")
+def extract_text(req: ExtractTextRequest):
+    return services.extract_from_text(req.text)
 
 
 if __name__ == "__main__":

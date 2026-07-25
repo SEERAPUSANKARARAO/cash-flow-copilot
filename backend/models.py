@@ -70,3 +70,7 @@ class DraftEmailRequest(BaseModel):
     businessName: str
     tone: Tone = "friendly"
     invoice: InvoiceLite
+
+
+class ExtractTextRequest(BaseModel):
+    text: str

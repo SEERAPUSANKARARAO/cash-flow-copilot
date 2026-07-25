@@ -34,7 +34,9 @@ Cash-Flow Copilot forecasts a business's bank balance day-by-day, flags the exac
 - AI "what to do this week" advisory in plain language.
 - Ranked receivables — the smallest set of invoices to chase to avert the crunch.
 - One-click AI-drafted reminder emails (friendly / firm / final tone), with approve-to-send.
-- CSV import to run the forecast on the owner's own invoices.
+- **Scan an invoice (PDF or photo) → AI extracts customer / amount / due date** and
+  pre-fills the form; or add one by typing, or upload a CSV. Meets owners wherever their
+  data is — no spreadsheet required.
 - Deterministic fallback so the app works even if the AI is unavailable.
 
 **How it works**
