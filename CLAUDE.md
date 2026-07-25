@@ -105,6 +105,10 @@ Single Next.js (App Router) app — UI and API routes in one project.
   deterministic mock fallback when `GROQ_API_KEY` is absent so the demo never breaks).
 - `src/lib/llm.ts` — the single LLM integration point (Groq SDK, open-source Llama 3.3).
   Swap providers here without touching the forecast engine or UI.
+- `backend/main.py` — OPTIONAL Python/FastAPI backend exposing the same two AI endpoints
+  (same request/response shape + Groq/mock logic). Run with `uv run backend/main.py`
+  (port 8000). The frontend uses it only when `NEXT_PUBLIC_API_BASE` is set (via
+  `src/lib/api.ts`); unset = built-in Next.js routes (default). Both are kept working.
 - `src/app/api/draft-email/` — AI invoice-reminder email drafting (same fallback pattern).
 - `src/lib/forecast.ts` — **pure** cash-flow projection engine (no I/O, easy to reason
   about and demo). This is the analytical heart of the product.

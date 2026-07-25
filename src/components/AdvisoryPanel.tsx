@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Sparkles, RefreshCw } from "lucide-react";
 import type { ForecastResult } from "@/lib/forecast";
 import type { AdvisoryRequest } from "@/app/api/advisory/route";
+import { apiUrl } from "@/lib/api";
 
 export default function AdvisoryPanel({
   f,
@@ -53,7 +54,7 @@ export default function AdvisoryPanel({
   const call = useCallback(
     async (signal?: AbortSignal) => {
       try {
-        const res = await fetch("/api/advisory", {
+        const res = await fetch(apiUrl("/api/advisory"), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(buildBody()),

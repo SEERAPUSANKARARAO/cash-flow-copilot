@@ -5,6 +5,7 @@ import { Mail, Check, X, Sparkles, RefreshCw } from "lucide-react";
 import type { RankedInvoice } from "@/lib/forecast";
 import type { Tone } from "@/app/api/draft-email/route";
 import { inr, shortDate } from "@/lib/format";
+import { apiUrl } from "@/lib/api";
 
 const statusStyle: Record<string, string> = {
   overdue: "bg-[var(--danger-soft)] text-[var(--danger)]",
@@ -34,7 +35,7 @@ export default function InvoiceTable({
     setDraft(null);
     setLoading(true);
     try {
-      const res = await fetch("/api/draft-email", {
+      const res = await fetch(apiUrl("/api/draft-email"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -79,6 +79,25 @@ npm start          # serve the production build
 npm run lint       # eslint
 ```
 
+### Optional: Python (FastAPI) backend
+
+The AI endpoints also exist as a standalone **Python/FastAPI** service
+([`backend/main.py`](backend/main.py)) — same request/response shape, same Groq +
+fallback logic. The React UI is identical either way; it just calls a different URL.
+
+```bash
+uv run backend/main.py          # starts FastAPI on http://localhost:8000 (auto-installs deps)
+```
+
+Then point the frontend at it by adding this to `.env.local` and restarting `npm run dev`:
+
+```bash
+NEXT_PUBLIC_API_BASE=http://localhost:8000
+```
+
+Leave `NEXT_PUBLIC_API_BASE` unset to use the built-in Next.js API routes (the default).
+The forecast math stays client-side; only the advisory + email drafting move to Python.
+
 ## Project structure
 
 ```
