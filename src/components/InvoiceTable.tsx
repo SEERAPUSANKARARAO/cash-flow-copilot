@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, Check, X, Sparkles, RefreshCw } from "lucide-react";
+import { Mail, Check, X, Sparkles, RefreshCw, Pencil } from "lucide-react";
 import type { RankedInvoice, Tone } from "@/lib/types";
 import { inr, shortDate } from "@/lib/format";
 import { draftEmail } from "@/lib/api";
@@ -16,10 +16,15 @@ export default function InvoiceTable({
   invoices,
   businessName,
   onRemove,
+  onEdit,
 }: {
   invoices: RankedInvoice[];
   businessName: string;
   onRemove?: (id: string) => void;
+  onEdit?: (
+    id: string,
+    patch: { customer: string; amount: number; dueDate: string; email: string },
+  ) => void;
 }) {
   const [active, setActive] = useState<RankedInvoice | null>(null);
   const [tone, setTone] = useState<Tone>("friendly");
@@ -29,6 +34,35 @@ export default function InvoiceTable({
   const [source, setSource] = useState<"groq" | "mock" | "">("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState<Set<string>>(new Set());
+
+  // Inline row editing.
+  const [editId, setEditId] = useState<string | null>(null);
+  const [ed, setEd] = useState({ customer: "", amount: "", dueDate: "", email: "" });
+
+  function startEdit(inv: RankedInvoice) {
+    setEditId(inv.id);
+    setEd({
+      customer: inv.customer,
+      amount: String(inv.amount),
+      dueDate: inv.dueDate,
+      email: inv.email,
+    });
+  }
+
+  function saveEdit(id: string) {
+    const amt = Number(ed.amount);
+    if (!ed.customer.trim() || !amt || !ed.dueDate) return;
+    onEdit?.(id, {
+      customer: ed.customer.trim(),
+      amount: amt,
+      dueDate: ed.dueDate,
+      email: ed.email.trim(),
+    });
+    setEditId(null);
+  }
+
+  const cellInput =
+    "w-full rounded border border-[var(--border)] bg-[var(--surface-2)] px-2 py-1 text-sm outline-none focus:border-[var(--accent)]";
 
   async function openDraft(inv: RankedInvoice, nextTone: Tone) {
     setActive(inv);
@@ -76,8 +110,7 @@ export default function InvoiceTable({
       <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3">
         <h2 className="text-sm font-semibold">Receivables · ranked to chase</h2>
         <span className="text-xs text-[var(--text-muted)]">
-          <span className="text-[var(--accent)]">◆</span> = recommended this
-          week
+          <span className="text-[var(--accent)]">◆</span> recommended · ✎ edit · ✕ remove
         </span>
       </div>
 
@@ -94,60 +127,123 @@ export default function InvoiceTable({
             </tr>
           </thead>
           <tbody>
-            {invoices.map((inv) => (
-              <tr
-                key={inv.id}
-                className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--surface-2)]"
-              >
-                <td className="px-5 py-3 font-mono text-xs">
-                  {inv.recommended && (
-                    <span className="mr-1.5 text-[var(--accent)]">◆</span>
-                  )}
-                  {inv.id}
-                </td>
-                <td className="px-3 py-3">{inv.customer}</td>
-                <td className="px-3 py-3 text-right font-medium tabular-nums">
-                  {inr(inv.amount)}
-                </td>
-                <td className="px-3 py-3">
-                  <span
-                    className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusStyle[inv.status]}`}
-                  >
-                    {inv.status}
-                    {inv.daysLate > 0 && ` · ${inv.daysLate}d`}
-                  </span>
-                </td>
-                <td className="px-3 py-3 text-xs text-[var(--text-muted)]">
-                  {shortDate(inv.expectedDate)}
-                </td>
-                <td className="px-5 py-3">
-                  <div className="flex items-center justify-end gap-1.5">
-                    {sent.has(inv.id) ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--positive)]">
-                        <Check size={14} /> Sent
-                      </span>
+            {invoices.map((inv) => {
+              const editing = editId === inv.id;
+              return (
+                <tr
+                  key={inv.id}
+                  className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--surface-2)]"
+                >
+                  <td className="px-5 py-3 font-mono text-xs">
+                    {inv.recommended && (
+                      <span className="mr-1.5 text-[var(--accent)]">◆</span>
+                    )}
+                    {inv.id}
+                  </td>
+                  <td className="px-3 py-3">
+                    {editing ? (
+                      <input
+                        className={cellInput}
+                        value={ed.customer}
+                        onChange={(e) => setEd({ ...ed, customer: e.target.value })}
+                      />
                     ) : (
-                      <button
-                        onClick={() => openDraft(inv, "friendly")}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                      >
-                        <Sparkles size={13} /> Draft reminder
-                      </button>
+                      inv.customer
                     )}
-                    {onRemove && (
-                      <button
-                        onClick={() => onRemove(inv.id)}
-                        title="Remove invoice"
-                        aria-label={`Remove ${inv.id}`}
-                        className="rounded-lg p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
-                      >
-                        <X size={14} />
-                      </button>
+                  </td>
+                  <td className="px-3 py-3 text-right font-medium tabular-nums">
+                    {editing ? (
+                      <input
+                        className={`${cellInput} text-right`}
+                        value={ed.amount}
+                        inputMode="numeric"
+                        onChange={(e) =>
+                          setEd({ ...ed, amount: e.target.value.replace(/[^0-9.]/g, "") })
+                        }
+                      />
+                    ) : (
+                      inr(inv.amount)
                     )}
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="px-3 py-3">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${statusStyle[inv.status]}`}
+                    >
+                      {inv.status}
+                      {inv.daysLate > 0 && ` · ${inv.daysLate}d`}
+                    </span>
+                  </td>
+                  <td className="px-3 py-3 text-xs text-[var(--text-muted)]">
+                    {editing ? (
+                      <input
+                        type="date"
+                        title="Due date"
+                        className={cellInput}
+                        value={ed.dueDate}
+                        onChange={(e) => setEd({ ...ed, dueDate: e.target.value })}
+                      />
+                    ) : (
+                      shortDate(inv.expectedDate)
+                    )}
+                  </td>
+                  <td className="px-5 py-3">
+                    <div className="flex items-center justify-end gap-1.5">
+                      {editing ? (
+                        <>
+                          <button
+                            onClick={() => saveEdit(inv.id)}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+                          >
+                            <Check size={13} /> Save
+                          </button>
+                          <button
+                            onClick={() => setEditId(null)}
+                            className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)]"
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {sent.has(inv.id) ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--positive)]">
+                              <Check size={14} /> Sent
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => openDraft(inv, "friendly")}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                            >
+                              <Sparkles size={13} /> Draft reminder
+                            </button>
+                          )}
+                          {onEdit && (
+                            <button
+                              onClick={() => startEdit(inv)}
+                              title="Edit invoice"
+                              aria-label={`Edit ${inv.id}`}
+                              className="rounded-lg p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                          )}
+                          {onRemove && (
+                            <button
+                              onClick={() => onRemove(inv.id)}
+                              title="Remove invoice"
+                              aria-label={`Remove ${inv.id}`}
+                              className="rounded-lg p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+                            >
+                              <X size={14} />
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

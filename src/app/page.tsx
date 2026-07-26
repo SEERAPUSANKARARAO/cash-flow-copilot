@@ -77,6 +77,29 @@ export default function Home() {
     setIsCustom(true);
   }
 
+  function handleEditInvoice(
+    id: string,
+    patch: { customer: string; amount: number; dueDate: string; email: string },
+  ) {
+    setData((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        invoices: prev.invoices.map((i) => {
+          if (i.id !== id) return i;
+          const status =
+            i.status === "paid"
+              ? "paid"
+              : patch.dueDate < prev.asOf
+                ? "overdue"
+                : "outstanding";
+          return { ...i, ...patch, status };
+        }),
+      };
+    });
+    setIsCustom(true);
+  }
+
   const header = (
     <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3">
@@ -156,6 +179,7 @@ export default function Home() {
           invoices={forecast.rankedInvoices}
           businessName={data.businessName}
           onRemove={handleRemoveInvoice}
+          onEdit={handleEditInvoice}
         />
 
         <AddInvoiceForm
