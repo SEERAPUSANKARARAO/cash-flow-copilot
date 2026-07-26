@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Plus, ScanLine, Loader2 } from "lucide-react";
+import { Plus, ScanLine, Loader2, X, ArrowRight } from "lucide-react";
 import type { Invoice } from "@/lib/types";
 import { extractInvoice, extractText, type ExtractedInvoice } from "@/lib/api";
+import { inr, shortDate } from "@/lib/format";
 
 // Add days to an ISO date (browser-side).
 function addDays(iso: string, n: number): string {
@@ -14,12 +15,10 @@ function addDays(iso: string, n: number): string {
 
 export default function AddInvoiceForm({
   asOf,
-  onAdd,
-  onAddMany,
+  onSubmit,
 }: {
   asOf: string;
-  onAdd: (inv: Invoice) => void;
-  onAddMany: (invs: Invoice[]) => void;
+  onSubmit: (invs: Invoice[]) => void;
 }) {
   const [customer, setCustomer] = useState("");
   const [amount, setAmount] = useState("");
@@ -30,9 +29,9 @@ export default function AddInvoiceForm({
   const [reading, setReading] = useState(false);
   const [scanMsg, setScanMsg] = useState("");
   const [progress, setProgress] = useState("");
+  const [staged, setStaged] = useState<Invoice[]>([]); // pending invoices, not yet analysed
   const scanRef = useRef<HTMLInputElement>(null);
 
-  // Build an Invoice from a set of fields (used by manual add + batch scan).
   function build(fields: {
     id?: string;
     customer: string;
@@ -52,6 +51,10 @@ export default function AddInvoiceForm({
     };
   }
 
+  function stage(invs: Invoice[]) {
+    if (invs.length) setStaged((prev) => [...prev, ...invs]);
+  }
+
   async function extractOne(file: File): Promise<ExtractedInvoice | null> {
     try {
       const isPdf =
@@ -65,7 +68,7 @@ export default function AddInvoiceForm({
     }
   }
 
-  // One file → extract and pre-fill the form for review.
+  // One file → pre-fill the form for review (then "Add to list").
   async function scanSingle(file: File) {
     setReading(true);
     setScanMsg("");
@@ -83,7 +86,7 @@ export default function AddInvoiceForm({
     setMsg("");
   }
 
-  // Many files → extract each and add them all.
+  // Many files → extract each and add straight to the staging list.
   async function scanBatch(files: File[]) {
     setReading(true);
     setScanMsg("");
@@ -100,11 +103,11 @@ export default function AddInvoiceForm({
     }
     setProgress("");
     setReading(false);
-    if (invoices.length) onAddMany(invoices);
+    stage(invoices);
     setScanMsg(
-      `Added ${invoices.length} invoice${invoices.length === 1 ? "" : "s"}` +
+      `Read ${invoices.length} invoice${invoices.length === 1 ? "" : "s"}` +
         (failed ? ` · ${failed} couldn't be read` : "") +
-        " — forecast updated.",
+        " — added to the list below.",
     );
   }
 
@@ -113,21 +116,31 @@ export default function AddInvoiceForm({
     else scanBatch(files);
   }
 
-  function submit(e: React.FormEvent) {
+  // Manual form → add to the staging list.
+  function addToList(e: React.FormEvent) {
     e.preventDefault();
     const amt = Number(amount);
     if (!customer.trim() || !amt || !dueDate) {
       setMsg("error");
       return;
     }
-    const inv = build({ id: invId, customer, email, amount: amt, dueDate });
-    onAdd(inv);
+    stage([build({ id: invId, customer, email, amount: amt, dueDate })]);
     setCustomer("");
     setAmount("");
     setDueDate(addDays(asOf, 30));
     setEmail("");
     setInvId("");
-    setMsg(`added:${inv.id}`);
+    setMsg("");
+    setScanMsg("");
+  }
+
+  function removeStaged(idx: number) {
+    setStaged((prev) => prev.filter((_, i) => i !== idx));
+  }
+
+  function submitAll() {
+    onSubmit(staged);
+    setStaged([]);
     setScanMsg("");
   }
 
@@ -142,8 +155,7 @@ export default function AddInvoiceForm({
         <h2 className="text-sm font-semibold">Add invoices</h2>
       </div>
       <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-        Scan a stack of invoices and AI reads them all — or add one by typing. The forecast
-        updates instantly.
+        Scan or type invoices — they collect in a list below. Then submit to run the analysis.
       </p>
 
       {/* AI scan: upload one or many photos/PDFs */}
@@ -177,13 +189,13 @@ export default function AddInvoiceForm({
       </button>
       {scanMsg === "ok" && (
         <p className="mt-2 text-xs text-[var(--positive)]">
-          ✓ Read by AI — check the fields below, then add.
+          ✓ Read by AI — check the fields below, then &quot;Add to list&quot;.
         </p>
       )}
       {scanMsg && scanMsg !== "ok" && (
         <p
           className={`mt-2 text-xs ${
-            scanMsg.startsWith("Added") ? "text-[var(--positive)]" : "text-[var(--danger)]"
+            scanMsg.startsWith("Read") ? "text-[var(--positive)]" : "text-[var(--danger)]"
           }`}
         >
           {scanMsg}
@@ -196,78 +208,97 @@ export default function AddInvoiceForm({
         <span className="h-px flex-1 bg-[var(--border)]" />
       </div>
 
-      <form onSubmit={submit}>
+      <form onSubmit={addToList}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2 lg:col-span-1">
             <label className={label}>
               Customer <span className="text-[var(--danger)]">*</span>
             </label>
-            <input
-              className={field}
-              value={customer}
-              onChange={(e) => setCustomer(e.target.value)}
-              placeholder="e.g. Sharma Traders"
-            />
+            <input className={field} value={customer} onChange={(e) => setCustomer(e.target.value)} placeholder="e.g. Sharma Traders" />
           </div>
           <div>
             <label className={label}>
               Amount (₹) <span className="text-[var(--danger)]">*</span>
             </label>
-            <input
-              className={field}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-              inputMode="numeric"
-              placeholder="40000"
-            />
+            <input className={field} value={amount} inputMode="numeric" onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="40000" />
           </div>
           <div>
             <label className={label}>
               Due date <span className="text-[var(--danger)]">*</span>
             </label>
-            <input
-              type="date"
-              className={field}
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-            />
+            <input type="date" className={field} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
           </div>
           <div>
             <label className={label}>Email (optional)</label>
-            <input
-              className={field}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="for reminders"
-            />
+            <input className={field} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="for reminders" />
           </div>
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
-          <input
-            className={`${field} max-w-[180px]`}
-            value={invId}
-            onChange={(e) => setInvId(e.target.value)}
-            placeholder="Invoice ID (auto)"
-          />
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
-          >
-            <Plus size={15} /> Add invoice
+          <input className={`${field} max-w-[180px]`} value={invId} onChange={(e) => setInvId(e.target.value)} placeholder="Invoice ID (auto)" />
+          <button type="submit" className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--accent)] transition hover:bg-[var(--accent-soft)]">
+            <Plus size={15} /> Add to list
           </button>
           {msg === "error" && (
-            <span className="text-xs text-[var(--danger)]">
-              Customer, amount and due date are required.
-            </span>
-          )}
-          {msg.startsWith("added:") && (
-            <span className="text-xs text-[var(--positive)]">
-              Added {msg.slice(6)} — forecast updated.
-            </span>
+            <span className="text-xs text-[var(--danger)]">Customer, amount and due date are required.</span>
           )}
         </div>
       </form>
+
+      {/* Staging list — invoices collected, awaiting analysis */}
+      {staged.length > 0 && (
+        <div className="mt-5">
+          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-muted)]">
+            {staged.length} invoice{staged.length === 1 ? "" : "s"} ready to analyse
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--surface-2)] text-left text-xs uppercase tracking-wide text-[var(--text-muted)]">
+                  <th className="px-4 py-2 font-medium">Invoice</th>
+                  <th className="px-3 py-2 font-medium">Customer</th>
+                  <th className="px-3 py-2 text-right font-medium">Amount</th>
+                  <th className="px-3 py-2 font-medium">Due</th>
+                  <th className="px-4 py-2"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {staged.map((inv, i) => (
+                  <tr key={`${inv.id}-${i}`} className="border-b border-[var(--border)] last:border-0">
+                    <td className="px-4 py-2 font-mono text-xs">{inv.id}</td>
+                    <td className="px-3 py-2">{inv.customer}</td>
+                    <td className="px-3 py-2 text-right font-medium tabular-nums">{inr(inv.amount)}</td>
+                    <td className="px-3 py-2 text-xs text-[var(--text-muted)]">
+                      {shortDate(inv.dueDate)}
+                      {inv.status === "overdue" && (
+                        <span className="ml-1 text-[var(--danger)]">· overdue</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      <button
+                        onClick={() => removeStaged(i)}
+                        title="Remove from list"
+                        aria-label="Remove from list"
+                        className="rounded-lg p-1 text-[var(--text-muted)] transition hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+                      >
+                        <X size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <button
+            onClick={submitAll}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+          >
+            Submit {staged.length} invoice{staged.length === 1 ? "" : "s"} for analysis
+            <ArrowRight size={15} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

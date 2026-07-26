@@ -59,11 +59,6 @@ export default function Home() {
     setIsCustom(false);
   }
 
-  function handleAddInvoice(inv: Invoice) {
-    setData((prev) => (prev ? { ...prev, invoices: [...prev.invoices, inv] } : prev));
-    setIsCustom(true);
-  }
-
   function handleAddInvoices(invs: Invoice[]) {
     if (!invs.length) return;
     setData((prev) => (prev ? { ...prev, invoices: [...prev.invoices, ...invs] } : prev));
@@ -182,11 +177,7 @@ export default function Home() {
           onEdit={handleEditInvoice}
         />
 
-        <AddInvoiceForm
-          asOf={data.asOf}
-          onAdd={handleAddInvoice}
-          onAddMany={handleAddInvoices}
-        />
+        <AddInvoiceForm asOf={data.asOf} onSubmit={handleAddInvoices} />
 
         <CsvUpload
           asOf={data.asOf}
