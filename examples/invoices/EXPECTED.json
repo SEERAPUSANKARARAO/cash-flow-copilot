@@ -1,0 +1,152 @@
+[
+  {
+    "key": "skyline",
+    "type": "pdf",
+    "expect": {
+      "customer": "Ravi Enterprises",
+      "amount": 185000,
+      "dueDate": "2026-08-16"
+    },
+    "file": "invoice-skyline.pdf"
+  },
+  {
+    "key": "greenfoods",
+    "type": "pdf",
+    "expect": {
+      "customer": "Cafe Mocha",
+      "amount": 92500,
+      "dueDate": "2026-08-05"
+    },
+    "file": "invoice-greenfoods.pdf"
+  },
+  {
+    "key": "gst-tech",
+    "type": "pdf",
+    "expect": {
+      "customer": "Orbit Media Pvt Ltd",
+      "amount": 236000,
+      "dueDate": "2026-08-20"
+    },
+    "file": "invoice-gst-tech.pdf"
+  },
+  {
+    "key": "net30-terms",
+    "type": "pdf",
+    "expect": {
+      "customer": "Lotus Realty",
+      "amount": 150000,
+      "dueDate": "2026-08-14"
+    },
+    "file": "invoice-net30-terms.pdf"
+  },
+  {
+    "key": "usd-consult",
+    "type": "pdf",
+    "expect": {
+      "customer": "Nimbus Tech Inc",
+      "amount": 5000,
+      "dueDate": "2026-08-10"
+    },
+    "file": "invoice-usd-consult.pdf"
+  },
+  {
+    "key": "slash-suffix",
+    "type": "pdf",
+    "expect": {
+      "customer": "BuildRight Constructions",
+      "amount": 78500,
+      "dueDate": "2026-08-12"
+    },
+    "file": "invoice-slash-suffix.pdf"
+  },
+  {
+    "key": "no-email",
+    "type": "pdf",
+    "expect": {
+      "customer": "Fabindia Corner",
+      "amount": 64000,
+      "dueDate": "2026-08-18"
+    },
+    "file": "invoice-no-email.pdf"
+  },
+  {
+    "key": "crore",
+    "type": "pdf",
+    "expect": {
+      "customer": "Highline Developers",
+      "amount": 12000000,
+      "dueDate": "2026-09-01"
+    },
+    "file": "invoice-crore.pdf"
+  },
+  {
+    "key": "decimal",
+    "type": "pdf",
+    "expect": {
+      "customer": "Delta Retail",
+      "amount": 45750.5,
+      "dueDate": "2026-08-08"
+    },
+    "file": "invoice-decimal.pdf"
+  },
+  {
+    "key": "cluttered-client",
+    "type": "pdf",
+    "expect": {
+      "customer": "Grandeur Hotels",
+      "amount": 91200,
+      "dueDate": "2026-08-25"
+    },
+    "file": "invoice-cluttered-client.pdf"
+  },
+  {
+    "key": "no-due",
+    "type": "pdf",
+    "expect": {
+      "customer": "The Wedding Co",
+      "amount": 55000,
+      "dueDate": null
+    },
+    "file": "invoice-no-due.pdf"
+  },
+  {
+    "key": "metroprint",
+    "type": "png",
+    "expect": {
+      "customer": "Bright Ads Agency",
+      "amount": 64000,
+      "dueDate": "2026-08-12"
+    },
+    "file": "invoice-metroprint.png"
+  },
+  {
+    "key": "kwality-photo",
+    "type": "png",
+    "expect": {
+      "customer": "Sharma Traders",
+      "amount": 47500,
+      "dueDate": "2026-08-09"
+    },
+    "file": "invoice-kwality-photo.png"
+  },
+  {
+    "key": "ocr-noisy",
+    "type": "text",
+    "expect": {
+      "customer": "Kwality Foods",
+      "amount": 47500,
+      "dueDate": "2026-08-09"
+    },
+    "text": "lNVOlCE #INV-9  Bi1l To: Kwality Foods  Amt Due: Rs 47,500  Due: 09 Aug 2026  emai1 ap@kwalityfoods.in"
+  },
+  {
+    "key": "whatsapp-informal",
+    "type": "text",
+    "expect": {
+      "customer": "Ravi Stores",
+      "amount": 22000,
+      "dueDate": "2026-08-15"
+    },
+    "text": "hi pls clear the pending bill for Ravi Stores - amount 22000, due by 15th aug 2026. thanks"
+  }
+]

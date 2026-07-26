@@ -174,11 +174,18 @@ def _parse_subject_body(text: str) -> dict:
 _EXTRACT_PROMPT = (
     "You are reading a business invoice. Extract these fields and return ONLY a JSON object "
     "(no prose, no markdown fences): "
-    '{"customer": the name of the client/company who owes the money (the bill-to / payer), '
-    '"amount": the total amount due as a plain number (no currency symbol, no commas), '
-    '"dueDate": the payment due date as "yyyy-mm-dd" (convert from any format; use null if not present), '
+    '{"customer": the name of the client/company who owes the money (the bill-to / payer, '
+    "NOT the vendor issuing the invoice), "
+    '"amount": the final total amount due as a plain number — no currency symbol, no thousands '
+    "separators, no trailing /-. Amounts often use the INDIAN numbering system where the last "
+    'three digits are one group and higher digits are grouped in pairs, e.g. "2,45,000" = 245000 '
+    'and "1,20,00,000" = 12000000 (one crore twenty lakh); return the complete integer value. '
+    "If there is a subtotal, tax/GST and a total, use the final total (grand total). "
+    '"dueDate": the payment due date as "yyyy-mm-dd" (convert from any format). If only payment '
+    'terms like "Net 30" are given, add that many days to the invoice/issue date. Use null if '
+    "neither a due date nor terms are present. "
     '"email": the payer\'s email address or null}. '
-    "If a field is unclear, use null."
+    "If a field is genuinely unclear, use null."
 )
 
 
