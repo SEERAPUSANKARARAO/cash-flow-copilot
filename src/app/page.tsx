@@ -64,6 +64,19 @@ export default function Home() {
     setIsCustom(true);
   }
 
+  function handleAddInvoices(invs: Invoice[]) {
+    if (!invs.length) return;
+    setData((prev) => (prev ? { ...prev, invoices: [...prev.invoices, ...invs] } : prev));
+    setIsCustom(true);
+  }
+
+  function handleRemoveInvoice(id: string) {
+    setData((prev) =>
+      prev ? { ...prev, invoices: prev.invoices.filter((i) => i.id !== id) } : prev,
+    );
+    setIsCustom(true);
+  }
+
   const header = (
     <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div className="flex items-center gap-3">
@@ -142,9 +155,14 @@ export default function Home() {
         <InvoiceTable
           invoices={forecast.rankedInvoices}
           businessName={data.businessName}
+          onRemove={handleRemoveInvoice}
         />
 
-        <AddInvoiceForm asOf={data.asOf} onAdd={handleAddInvoice} />
+        <AddInvoiceForm
+          asOf={data.asOf}
+          onAdd={handleAddInvoice}
+          onAddMany={handleAddInvoices}
+        />
 
         <CsvUpload
           asOf={data.asOf}

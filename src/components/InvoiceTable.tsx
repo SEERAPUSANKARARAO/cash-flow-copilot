@@ -15,9 +15,11 @@ const statusStyle: Record<string, string> = {
 export default function InvoiceTable({
   invoices,
   businessName,
+  onRemove,
 }: {
   invoices: RankedInvoice[];
   businessName: string;
+  onRemove?: (id: string) => void;
 }) {
   const [active, setActive] = useState<RankedInvoice | null>(null);
   const [tone, setTone] = useState<Tone>("friendly");
@@ -118,19 +120,31 @@ export default function InvoiceTable({
                 <td className="px-3 py-3 text-xs text-[var(--text-muted)]">
                   {shortDate(inv.expectedDate)}
                 </td>
-                <td className="px-5 py-3 text-right">
-                  {sent.has(inv.id) ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--positive)]">
-                      <Check size={14} /> Sent
-                    </span>
-                  ) : (
-                    <button
-                      onClick={() => openDraft(inv, "friendly")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                    >
-                      <Sparkles size={13} /> Draft reminder
-                    </button>
-                  )}
+                <td className="px-5 py-3">
+                  <div className="flex items-center justify-end gap-1.5">
+                    {sent.has(inv.id) ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--positive)]">
+                        <Check size={14} /> Sent
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => openDraft(inv, "friendly")}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-xs font-medium transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                      >
+                        <Sparkles size={13} /> Draft reminder
+                      </button>
+                    )}
+                    {onRemove && (
+                      <button
+                        onClick={() => onRemove(inv.id)}
+                        title="Remove invoice"
+                        aria-label={`Remove ${inv.id}`}
+                        className="rounded-lg p-1.5 text-[var(--text-muted)] transition hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}

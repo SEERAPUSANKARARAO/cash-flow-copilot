@@ -31,8 +31,9 @@ which invoices to chase, and writes the reminder emails for them.
    move live.
 6. **Acts** — one-click AI-drafted reminder emails (friendly / firm / final tone) that the
    owner approves and sends.
-7. **Reads your invoices** — **scan an invoice (PDF, or a photo via in-browser OCR) and the
-   AI extracts the fields**, add one by typing, or upload a CSV; the forecast re-runs live.
+7. **Reads your invoices** — **scan a stack of invoices at once (PDFs, or photos via
+   in-browser OCR) and the AI extracts them all**, add one by typing, remove any, or upload
+   a CSV; the forecast re-runs live over the whole portfolio.
 
 ### The demo story (seeded data)
 

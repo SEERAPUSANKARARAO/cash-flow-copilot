@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Plus, ScanLine, Loader2 } from "lucide-react";
 import type { Invoice } from "@/lib/types";
-import { extractInvoice, extractText } from "@/lib/api";
+import { extractInvoice, extractText, type ExtractedInvoice } from "@/lib/api";
 
 // Add days to an ISO date (browser-side).
 function addDays(iso: string, n: number): string {
@@ -15,9 +15,11 @@ function addDays(iso: string, n: number): string {
 export default function AddInvoiceForm({
   asOf,
   onAdd,
+  onAddMany,
 }: {
   asOf: string;
   onAdd: (inv: Invoice) => void;
+  onAddMany: (invs: Invoice[]) => void;
 }) {
   const [customer, setCustomer] = useState("");
   const [amount, setAmount] = useState("");
@@ -27,38 +29,88 @@ export default function AddInvoiceForm({
   const [msg, setMsg] = useState("");
   const [reading, setReading] = useState(false);
   const [scanMsg, setScanMsg] = useState("");
+  const [progress, setProgress] = useState("");
   const scanRef = useRef<HTMLInputElement>(null);
 
-  async function handleScan(file: File) {
-    setReading(true);
-    setScanMsg("");
+  // Build an Invoice from a set of fields (used by manual add + batch scan).
+  function build(fields: {
+    id?: string;
+    customer: string;
+    email?: string | null;
+    amount: number;
+    dueDate?: string | null;
+  }, i = 0): Invoice {
+    const due = fields.dueDate || addDays(asOf, 30);
+    return {
+      id: fields.id?.trim() || `INV-${(Date.now() + i).toString().slice(-6)}`,
+      customer: fields.customer.trim(),
+      email: (fields.email || "").trim() || "unknown@example.com",
+      amount: fields.amount,
+      issueDate: asOf,
+      dueDate: due,
+      status: due < asOf ? "overdue" : "outstanding",
+    };
+  }
+
+  async function extractOne(file: File): Promise<ExtractedInvoice | null> {
     try {
       const isPdf =
         file.type.includes("pdf") || file.name.toLowerCase().endsWith(".pdf");
-      let x;
-      if (isPdf) {
-        x = await extractInvoice(file);
-      } else {
-        // Photo → OCR in the browser (no vision model needed), then extract.
-        const Tesseract = (await import("tesseract.js")).default;
-        const { data } = await Tesseract.recognize(file, "eng");
-        x = await extractText(data.text || "");
-      }
-      if (x.error) {
-        setScanMsg(x.error);
-      } else {
-        if (x.customer) setCustomer(x.customer);
-        if (x.amount) setAmount(String(x.amount));
-        if (x.dueDate) setDueDate(x.dueDate);
-        if (x.email) setEmail(x.email);
-        setScanMsg("ok");
-        setMsg("");
-      }
+      if (isPdf) return await extractInvoice(file);
+      const Tesseract = (await import("tesseract.js")).default;
+      const { data } = await Tesseract.recognize(file, "eng");
+      return await extractText(data.text || "");
     } catch {
-      setScanMsg("Couldn't read that file. Try a clear PDF, or type it in.");
-    } finally {
-      setReading(false);
+      return null;
     }
+  }
+
+  // One file → extract and pre-fill the form for review.
+  async function scanSingle(file: File) {
+    setReading(true);
+    setScanMsg("");
+    const x = await extractOne(file);
+    setReading(false);
+    if (!x || x.error) {
+      setScanMsg(x?.error || "Couldn't read that file. Try a clear PDF, or type it in.");
+      return;
+    }
+    if (x.customer) setCustomer(x.customer);
+    if (x.amount) setAmount(String(x.amount));
+    if (x.dueDate) setDueDate(x.dueDate);
+    if (x.email) setEmail(x.email);
+    setScanMsg("ok");
+    setMsg("");
+  }
+
+  // Many files → extract each and add them all.
+  async function scanBatch(files: File[]) {
+    setReading(true);
+    setScanMsg("");
+    const invoices: Invoice[] = [];
+    let failed = 0;
+    for (let i = 0; i < files.length; i++) {
+      setProgress(`Reading ${i + 1} of ${files.length}…`);
+      const x = await extractOne(files[i]);
+      if (x && !x.error && x.customer && x.amount) {
+        invoices.push(build({ customer: x.customer, email: x.email, amount: x.amount, dueDate: x.dueDate }, i));
+      } else {
+        failed += 1;
+      }
+    }
+    setProgress("");
+    setReading(false);
+    if (invoices.length) onAddMany(invoices);
+    setScanMsg(
+      `Added ${invoices.length} invoice${invoices.length === 1 ? "" : "s"}` +
+        (failed ? ` · ${failed} couldn't be read` : "") +
+        " — forecast updated.",
+    );
+  }
+
+  function handleFiles(files: File[]) {
+    if (files.length === 1) scanSingle(files[0]);
+    else scanBatch(files);
   }
 
   function submit(e: React.FormEvent) {
@@ -68,23 +120,15 @@ export default function AddInvoiceForm({
       setMsg("error");
       return;
     }
-    const id = invId.trim() || `INV-${Date.now().toString().slice(-5)}`;
-    const inv: Invoice = {
-      id,
-      customer: customer.trim(),
-      email: email.trim() || "unknown@example.com",
-      amount: amt,
-      issueDate: asOf,
-      dueDate,
-      status: dueDate < asOf ? "overdue" : "outstanding",
-    };
+    const inv = build({ id: invId, customer, email, amount: amt, dueDate });
     onAdd(inv);
     setCustomer("");
     setAmount("");
     setDueDate(addDays(asOf, 30));
     setEmail("");
     setInvId("");
-    setMsg(`added:${id}`);
+    setMsg(`added:${inv.id}`);
+    setScanMsg("");
   }
 
   const field =
@@ -95,21 +139,23 @@ export default function AddInvoiceForm({
     <div className="card p-5">
       <div className="flex items-center gap-2">
         <Plus size={16} className="text-[var(--accent)]" />
-        <h2 className="text-sm font-semibold">Add an invoice</h2>
+        <h2 className="text-sm font-semibold">Add invoices</h2>
       </div>
       <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-        Scan an invoice and AI fills it in — or just type it. The forecast updates instantly.
+        Scan a stack of invoices and AI reads them all — or add one by typing. The forecast
+        updates instantly.
       </p>
 
-      {/* AI scan: upload a photo/PDF, the backend extracts the fields */}
+      {/* AI scan: upload one or many photos/PDFs */}
       <input
         ref={scanRef}
         type="file"
         accept="image/*,.pdf,application/pdf"
+        multiple
         className="hidden"
         onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (f) handleScan(f);
+          const fs = Array.from(e.target.files || []);
+          if (fs.length) handleFiles(fs);
           e.target.value = "";
         }}
       />
@@ -121,11 +167,11 @@ export default function AddInvoiceForm({
       >
         {reading ? (
           <>
-            <Loader2 size={16} className="animate-spin" /> Reading invoice…
+            <Loader2 size={16} className="animate-spin" /> {progress || "Reading invoice…"}
           </>
         ) : (
           <>
-            <ScanLine size={16} /> Scan an invoice (photo or PDF) — AI fills it in
+            <ScanLine size={16} /> Scan invoices (one or many — photo or PDF)
           </>
         )}
       </button>
@@ -135,12 +181,18 @@ export default function AddInvoiceForm({
         </p>
       )}
       {scanMsg && scanMsg !== "ok" && (
-        <p className="mt-2 text-xs text-[var(--danger)]">{scanMsg}</p>
+        <p
+          className={`mt-2 text-xs ${
+            scanMsg.startsWith("Added") ? "text-[var(--positive)]" : "text-[var(--danger)]"
+          }`}
+        >
+          {scanMsg}
+        </p>
       )}
 
       <div className="my-3 flex items-center gap-3 text-xs text-[var(--text-muted)]">
         <span className="h-px flex-1 bg-[var(--border)]" />
-        or enter manually
+        or enter one manually
         <span className="h-px flex-1 bg-[var(--border)]" />
       </div>
 
