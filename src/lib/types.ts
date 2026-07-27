@@ -58,6 +58,7 @@ export interface RankedInvoice extends Invoice {
   expectedDate: string;
   daysLate: number;
   learnedDelay: number | null;
+  collectProb: number; // P(this invoice is eventually collected), 0–1
   recommended: boolean;
   avertsShortfall: boolean;
 }
@@ -65,6 +66,7 @@ export interface RankedInvoice extends Invoice {
 export interface LearnedDelay {
   customer: string;
   avgDelayDays: number;
+  stdDays: number; // learned uncertainty in the payment delay
   samples: number;
 }
 
@@ -83,6 +85,8 @@ export interface ForecastResult {
   shortfall: { date: string; amount: number } | null;
   outstandingTotal: number;
   overdueTotal: number;
+  atRiskAmount: number; // Σ amount × P(not collected)
+  collectionRate: number; // 0–1, expected share of receivables collected
   dso: number;
   rankedInvoices: RankedInvoice[];
   recommendedChase: {
