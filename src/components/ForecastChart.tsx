@@ -138,24 +138,58 @@ export default function ForecastChart({ f }: { f: ForecastResult }) {
               isAnimationActive={false}
               activeDot={false}
             />
-            <ReferenceLine y={f.safetyBuffer} stroke={C.buffer} strokeDasharray="5 4" />
+            <ReferenceLine
+              y={f.safetyBuffer}
+              stroke={C.buffer}
+              strokeDasharray="5 4"
+              label={{
+                value: "SAFE LINE",
+                position: "insideTopLeft",
+                fill: C.buffer,
+                fontSize: 9,
+                fontWeight: 600,
+                letterSpacing: "0.12em",
+                dy: -3,
+              }}
+            />
             <ReferenceLine y={0} stroke={C.grid} />
             <Area
               type="monotone"
               dataKey="balance"
               stroke={stroke}
-              strokeWidth={2}
+              strokeWidth={2.25}
               fill="url(#balanceFill)"
+              animationDuration={1400}
+              animationEasing="ease-out"
             />
             {belowBuffer && (
-              <ReferenceDot
-                x={f.minBalanceDate}
-                y={f.minBalance}
-                r={5}
-                fill={C.low}
-                stroke="#fff"
-                strokeWidth={2}
-              />
+              <>
+                {/* halo */}
+                <ReferenceDot
+                  x={f.minBalanceDate}
+                  y={f.minBalance}
+                  r={13}
+                  fill={C.low}
+                  fillOpacity={0.16}
+                  stroke="none"
+                />
+                <ReferenceDot
+                  x={f.minBalanceDate}
+                  y={f.minBalance}
+                  r={5}
+                  fill={C.low}
+                  stroke="#14110d"
+                  strokeWidth={2}
+                  label={{
+                    value: "you run short",
+                    position: "top",
+                    fill: C.low,
+                    fontSize: 10,
+                    fontWeight: 600,
+                    dy: -6,
+                  }}
+                />
+              </>
             )}
           </AreaChart>
         </ResponsiveContainer>

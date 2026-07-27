@@ -10,6 +10,7 @@ import type {
 } from "@/lib/types";
 import { API_BASE, fetchDemoData, fetchForecast } from "@/lib/api";
 import { inr, longDate, shortDate } from "@/lib/format";
+import CountUp from "@/components/CountUp";
 import ForecastChart from "@/components/ForecastChart";
 import AdvisoryPanel from "@/components/AdvisoryPanel";
 import WhatIfControls from "@/components/WhatIfControls";
@@ -155,22 +156,22 @@ export default function Home() {
         : "Collecting your overdue invoices earlier is the fastest lever.";
 
   const stats = [
-    { label: "Cash today", value: inr(f.openingBalance), sub: `as of ${shortDate(f.asOf)}` },
+    { label: "Cash today", value: f.openingBalance, sub: `as of ${shortDate(f.asOf)}` },
     {
       label: "Low point",
-      value: inr(f.minBalance),
+      value: f.minBalance,
       sub: shortDate(f.minBalanceDate),
       tone: f.shortfall ? "danger" : "ok",
     },
     {
       label: f.shortfall ? "Below safe line" : "Headroom",
-      value: f.shortfall ? inr(f.shortfall.amount) : inr(f.minBalance - f.safetyBuffer),
+      value: f.shortfall ? f.shortfall.amount : f.minBalance - f.safetyBuffer,
       sub: `safe line ${inr(f.safetyBuffer)}`,
       tone: f.shortfall ? "danger" : "ok",
     },
     {
       label: "Owed to you",
-      value: inr(f.overdueTotal + f.outstandingTotal),
+      value: f.overdueTotal + f.outstandingTotal,
       sub: `DSO ≈ ${f.dso}d`,
     },
   ];
@@ -193,10 +194,13 @@ export default function Home() {
               </h1>
               <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)]">
                 Cash falls to{" "}
-                <span className="display font-semibold text-[var(--text)]">
-                  {inr(f.minBalance)}
+                <span className="display font-semibold tabular-nums text-[var(--text)]">
+                  <CountUp value={f.minBalance} format={inr} />
                 </span>{" "}
-                — <span className="text-[var(--danger)]">{inr(f.shortfall.amount)} below</span>{" "}
+                —{" "}
+                <span className="text-[var(--danger)]">
+                  <CountUp value={f.shortfall.amount} format={inr} /> below
+                </span>{" "}
                 your safe line.
               </p>
               {fix && (
@@ -213,8 +217,8 @@ export default function Home() {
               </h1>
               <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)]">
                 Cash stays above your safe line — low point{" "}
-                <span className="display font-semibold text-[var(--text)]">
-                  {inr(f.minBalance)}
+                <span className="display font-semibold tabular-nums text-[var(--text)]">
+                  <CountUp value={f.minBalance} format={inr} />
                 </span>{" "}
                 on {longDate(f.minBalanceDate)}.
               </p>
@@ -239,7 +243,7 @@ export default function Home() {
                       : "text-[var(--text)]"
                 }`}
               >
-                {s.value}
+                <CountUp value={s.value} format={inr} />
               </div>
               <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">{s.sub}</div>
             </div>
