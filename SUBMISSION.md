@@ -77,9 +77,13 @@ Cash-flow problems are the #1 cause of small-business failure (~82%, widely-cite
 
 ---
 
-**Links (fill in)**
+**Links**
 
-- Demo video (2–3 min): `<unlisted YouTube / Drive link>`
-- GitHub repository: `<github.com/... link>`
-- Live demo: `<vercel.app URL>`
-- Pitch deck: attach `deck/cash-flow-copilot.pdf`
+- **Live demo:** https://cash-flow-copilot-rho.vercel.app
+- **GitHub repository:** https://github.com/SEERAPUSANKARARAO/cash-flow-copilot
+- **Backend API (health):** https://cash-flow-copilot-api.onrender.com
+- Demo video (2–3 min): `<unlisted YouTube / Drive link — to record>`
+- Pitch deck: attach `deck/cash-flow-copilot.pdf` (formal brief: `deck/cash-flow-copilot-formal.pdf`)
+
+> Hosting: frontend on Vercel, backend on Render (both free tiers). The Render backend
+> sleeps when idle — open the live demo ~30–60s before presenting so it's warm.

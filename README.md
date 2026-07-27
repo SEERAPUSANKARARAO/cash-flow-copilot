@@ -12,6 +12,9 @@ pinned: false
 
 **AI that predicts a small business's cash crunch — and drafts the invoice chases to prevent it.**
 
+**▶ Live demo: https://cash-flow-copilot-rho.vercel.app**
+*(free hosting — the backend sleeps when idle, so the first load may take ~30–50s to wake, then it's fast.)*
+
 Built for **HackLabify V1.0** (AI Innovation Sprint). Most small businesses that fail are
 profitable on paper — they fail because money they're *owed* arrives after the bills they
 must *pay*. Cash-Flow Copilot forecasts the shortfall weeks early, tells the owner exactly
