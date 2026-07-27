@@ -81,8 +81,8 @@ footer(sl, th, "Cash-Flow Copilot", 2)
 sl = s[2]; clear(sl)
 header(sl, th, "Forecast the crunch — then act on it")
 pillar(sl, th, 0.5, 1.3, 2.9, 2.35, "1 · PREDICT",
-       ["Learns each customer's real payment timing",
-        "Projects daily cash 30–60 days out, with best/worst bands",
+       ["Learns each customer's real payment timing (Bayesian shrinkage)",
+        "Bands from each customer's own variance; risk-adjusted",
         "Flags the exact day you dip below buffer"],
        "See the crunch weeks early")
 pillar(sl, th, 3.55, 1.3, 2.9, 2.35, "2 · PRIORITISE",
@@ -140,8 +140,8 @@ callout(sl, th, 0.5, 3.05, 9.0, 0.82, "Deterministic core, AI on top",
         "(via Groq) adds the explanation and the drafted emails. If the AI is unavailable, the "
         "app still fully works on a built-in fallback — so the demo never breaks.")
 bullets(sl, th, 0.55, 4.05, 9.0, 0.9, [
-    "Stack: Next.js + React + Tailwind, open-source Llama 3.3 (via the Groq API), deployable on Vercel.",
-    "Runs today with seeded data; live CSV upload re-runs the forecast on the owner's own numbers.",
+    "Two tiers: a Python/FastAPI backend owns all logic (variance model · Bayesian shrinkage · Decimal money); Next.js UI. Llama 3.3 via Groq.",
+    "64 automated tests (pytest + vitest), incl. a golden test that pins the demo forecast; live CSV/PDF/photo import re-runs it on the owner's numbers.",
 ], size=11, gap=5)
 footer(sl, th, "Cash-Flow Copilot", 5)
 
@@ -153,7 +153,7 @@ table(sl, th, [
     ["Impact", "Attacks the #1 cause of SMB failure; ROI is measurable (shortfall avoided, DSO ↓)"],
     ["Creativity", "Forecast + agentic action in one loop — not another dashboard or chatbot"],
     ["Design", "One crisp screen: crunch → advice → one-click email; demos in under 2 minutes"],
-    ["Execution", "Working end-to-end today; every claim is demoable on seeded data"],
+    ["Execution", "Working end-to-end today; 64 passing tests + a rigorous per-customer variance model — holds up to scrutiny"],
 ], l=0.5, t=1.3, w=9.0, col_w=[1.8, 5.4], row_h=0.58)
 callout(sl, th, 0.5, 4.55, 9.0, 0.55, "Useful over flashy",
         "HackLabify rewards working prototypes that solve real problems. This one does — "
@@ -164,11 +164,11 @@ footer(sl, th, "Cash-Flow Copilot", 6)
 sl = s[6]; clear(sl)
 header(sl, th, "Working today · what's next")
 pillar(sl, th, 0.5, 1.3, 4.35, 2.55, "SHIPPED (demo-ready)",
-       ["60-day forecast + best/worst confidence bands",
-        "Learns each customer's payment behaviour",
+       ["60-day forecast · variance-based confidence bands",
+        "Per-customer learning + collection-risk model",
         "AI advisory + one-click reminder emails",
         "What-if simulator (chase / defer)",
-        "CSV import · deterministic fallback"],
+        "CSV/PDF/photo import · 64 tests · fallback"],
        "A real, clickable product — not slides")
 pillar(sl, th, 5.15, 1.3, 4.35, 2.55, "ROADMAP",
        ["Real email + WhatsApp reminder sending",

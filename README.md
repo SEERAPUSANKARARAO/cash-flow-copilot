@@ -22,9 +22,12 @@ which invoices to chase, and writes the reminder emails for them.
 ## What it does
 
 1. **Forecasts** the bank balance day-by-day for 60 days and flags the exact date cash
-   drops below a safe buffer — with best/expected/worst **confidence bands**.
-2. **Learns** each customer's real payment delay from their paid-invoice history, instead
-   of assuming everyone pays on the same schedule.
+   drops below a safe buffer — with best/expected/worst **confidence bands derived from
+   each customer's actual payment variance** (not a flat guess).
+2. **Learns** each customer's real payment delay from their paid-invoice history
+   (**median + Bayesian shrinkage** so a customer with one invoice isn't trusted like one
+   with twenty), and is **risk-aware** — a collection-probability model flags receivables
+   likely to arrive late or not at all.
 3. **Advises** — a plain-language "what to do this week" from an LLM.
 4. **Prioritises** — ranks the smallest set of unpaid invoices to chase to close the gap.
 5. **Simulates** — a what-if toggle: chase invoices / defer expenses and watch the crunch
@@ -55,7 +58,10 @@ the email to do it.
 ## Tech stack
 
 **Frontend:** Next.js 16 · React 19 · TypeScript · Tailwind CSS v4 · Recharts · PapaParse.
-**Backend:** Python · FastAPI · Pydantic · Groq (Llama 3.3), run with `uv`.
+**Backend:** Python · FastAPI · Pydantic · Groq (Llama 3.3), run with `uv`. Money is
+handled as `Decimal` (exact ledger arithmetic, never binary float).
+**Tested:** 64 automated tests — 43 backend (`pytest`) + 21 frontend (`vitest`), plus a
+13/13 live LLM-extraction harness. A golden test pins the demo forecast so it can't regress.
 
 ## Run it (two services)
 
@@ -89,20 +95,28 @@ GROQ_API_KEY=gsk_your_key_here
 ```bash
 npm run build   # frontend production build
 npm run lint    # eslint
+npm test        # frontend unit tests (vitest)
+
+cd backend && uv run --group dev pytest    # backend unit + contract tests
+uv run examples/test_extraction.py         # live LLM invoice-extraction harness (needs a key)
 ```
 
 ## Project structure
 
 ```
 backend/                  # Python / FastAPI — all server logic
-  main.py                 # app + routes: demo-data, forecast, advisory, draft-email
-  forecast.py             # cash-flow projection engine (learning, bands, what-if)
+  main.py                 # app + routes (CORS allowlist, logging, response_model contracts)
+  forecast.py             # cash-flow projection engine (variance bands, risk, what-if)
+  stats.py                # DS core: shrinkage delay model + collection-risk model
+  money.py                # Decimal money helpers (exact currency arithmetic)
   services.py             # AI advisory + email drafting (+ deterministic fallback)
   llm.py  data.py  models.py  format.py  pyproject.toml
+  tests/                  # pytest: stats, forecast (golden+edge), services, API contract
 src/                      # Next.js / React — pure UI
   app/page.tsx            # dashboard (fetches everything from the backend)
-  components/             # KPI cards, forecast chart, advisory, what-if, invoice table
+  components/             # forecast chart, advisory, what-if, invoice table, add/scan form
   lib/api.ts              # typed backend client  ·  types.ts  ·  csv.ts  ·  format.ts
+  **/*.test.ts(x)         # vitest unit tests (format, csv, CountUp, AddInvoiceForm)
 deck/                     # pitch deck build script + generated .pptx/.pdf + demo script
 ```
 

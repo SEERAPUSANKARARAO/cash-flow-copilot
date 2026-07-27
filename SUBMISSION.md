@@ -26,9 +26,13 @@ Cash-Flow Copilot forecasts a business's bank balance day-by-day, flags the exac
 **Key features**
 
 - 60-day cash-flow forecast with a clear, dated shortfall warning.
-- **Per-customer payment learning** — learns each customer's real payment delay from
-  their paid-invoice history, instead of a flat assumption.
-- **Confidence bands** — best / expected / worst-case cash lines, not a single guess.
+- **Per-customer payment learning** — learns each customer's real payment delay from their
+  paid-invoice history using **median + Bayesian shrinkage** (thin history shrinks toward a
+  global prior), instead of a flat assumption.
+- **Confidence bands from real variance** — best / expected / worst-case cash lines, the
+  band width derived from each customer's *own* payment variance, not a single guess.
+- **Risk-aware** — a collection-probability model quantifies at-risk receivables (amounts
+  likely to arrive late or never), feeding the worst-case line.
 - **What-if simulator** — toggle "chase the recommended invoices" or "defer non-essential
   expenses" and watch the crunch move in real time.
 - AI "what to do this week" advisory in plain language.
@@ -41,21 +45,31 @@ Cash-Flow Copilot forecasts a business's bank balance day-by-day, flags the exac
 
 **How it works**
 
-A transparent, deterministic forecasting engine (pure calculation — no black box) does the
-prediction: it **learns each customer's typical payment delay from history**, projects
-expected payments against scheduled expenses to find the low point, and shows a best/worst
-confidence band. An open-source Llama 3.3 model (via the Groq API) sits on top to explain
-the forecast and draft the collection emails. If the model is unavailable, built-in
-templates keep every feature working. Optional Python/FastAPI backend mirrors the AI
-endpoints.
+Two tiers. A **Python/FastAPI backend owns all the logic**; the Next.js frontend is pure
+UI. The forecasting engine is transparent, deterministic calculation — no black box: it
+**learns each customer's typical payment delay** (median + Bayesian shrinkage for thin
+history), projects risk-adjusted payments against scheduled expenses to find the low point,
+and shows a confidence band whose width comes from each customer's *actual* payment
+variance. Money is handled as `Decimal` (exact ledger arithmetic). An open-source Llama 3.3
+model (via the Groq API) sits on top to explain the forecast and draft the collection
+emails; if it's unavailable, built-in templates keep every feature working. The whole thing
+is covered by **64 automated tests** (43 backend `pytest` + 21 frontend `vitest`) plus a
+13/13 live invoice-extraction harness — including a golden test that pins the demo forecast.
 
 **Tech stack**
 
-Next.js, React, TypeScript, Tailwind CSS, Recharts (forecast chart), Groq API running open-source Llama 3.3 (AI), PapaParse (CSV). Deployable on Vercel.
+**Frontend:** Next.js, React, TypeScript, Tailwind CSS v4, Recharts, PapaParse.
+**Backend:** Python, FastAPI, Pydantic (run with `uv`), Groq API running open-source Llama
+3.3. **Tested:** pytest + vitest. Deployable as two services (frontend on Vercel, backend
+container on Hugging Face Spaces).
 
 **What makes it different**
 
-Not a dashboard and not a chatbot — a forecast that turns into action. The reliable engine + AI-for-reasoning split means the numbers never hallucinate, and the owner gets a concrete, dated, one-click fix.
+Not a dashboard and not a chatbot — a forecast that turns into action. The reliable engine +
+AI-for-reasoning split means the numbers never hallucinate. The modeling is genuinely
+rigorous — per-customer variance intervals with Bayesian shrinkage, a collection-risk model,
+Decimal money, and 64 passing tests — so it holds up to scrutiny, and the owner still gets a
+concrete, dated, one-click fix.
 
 **Impact (with source)**
 
