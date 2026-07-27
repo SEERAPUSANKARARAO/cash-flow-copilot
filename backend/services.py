@@ -3,12 +3,15 @@ emails. Uses Groq when a key is set, otherwise deterministic templates."""
 
 import io
 import json
+import logging
 import re
 
 from forecast import compute_forecast
 from format import inr, long_date
 from llm import has_key, llm_from_text, llm_text
 from models import BusinessData, DraftEmailRequest, ForecastOptions
+
+log = logging.getLogger("cashflow.services")
 
 
 # ---------------------------------------------------------------- advisory
@@ -124,7 +127,7 @@ def advisory(data: BusinessData, options: ForecastOptions) -> dict:
         )
         return {"advisory": llm_text(system, user, 600, 0.4), "source": "groq"}
     except Exception as err:
-        print("advisory: LLM call failed, using mock:", err)
+        log.warning("advisory: LLM failed, using mock: %s", err)
         return {"advisory": _mock_advisory(d), "source": "mock"}
 
 
@@ -231,7 +234,7 @@ def extract_from_text(text: str) -> dict:
     try:
         return _fields_from_text(text)
     except Exception as err:
-        print("extract_from_text failed:", err)
+        log.warning("extract_from_text failed: %s", err)
         return {"error": "Could not read the invoice. Please enter it manually."}
 
 
@@ -256,7 +259,7 @@ def extract_invoice(content: bytes, content_type: str, filename: str) -> dict:
             return {"error": "Couldn't read text from this PDF (looks scanned — try a photo)."}
         return _fields_from_text(text)
     except Exception as err:
-        print("extract_invoice failed:", err)
+        log.warning("extract_invoice failed: %s", err)
         return {"error": "Could not read the PDF. Please enter it manually."}
 
 
@@ -285,5 +288,5 @@ def draft_email(req: DraftEmailRequest) -> dict:
         )
         return {**_parse_subject_body(llm_text(system, user, 500, 0.6)), "source": "groq"}
     except Exception as err:
-        print("draft-email: LLM call failed, using mock:", err)
+        log.warning("draft-email: LLM failed, using mock: %s", err)
         return {**_mock_email(req), "source": "mock"}
