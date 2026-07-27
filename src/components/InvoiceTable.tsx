@@ -192,7 +192,7 @@ export default function InvoiceTable({
                         <>
                           <button
                             onClick={() => saveEdit(inv.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:opacity-90"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-semibold text-[var(--on-accent)] transition hover:opacity-90"
                           >
                             <Check size={13} /> Save
                           </button>
@@ -285,7 +285,7 @@ export default function InvoiceTable({
                   onClick={() => openDraft(active, t)}
                   className={`rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition ${
                     tone === t
-                      ? "bg-[var(--accent)] text-white"
+                      ? "bg-[var(--accent)] text-[var(--on-accent)]"
                       : "border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)]"
                   }`}
                 >
@@ -339,7 +339,7 @@ export default function InvoiceTable({
                 <button
                   onClick={approveSend}
                   disabled={loading || !draft}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-3 py-1.5 text-sm font-semibold text-[var(--on-accent)] transition hover:opacity-90 disabled:opacity-50"
                 >
                   <Check size={15} /> Approve &amp; send
                 </button>

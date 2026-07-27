@@ -9,7 +9,7 @@ import type {
   Invoice,
 } from "@/lib/types";
 import { API_BASE, fetchDemoData, fetchForecast } from "@/lib/api";
-import KpiCards from "@/components/KpiCards";
+import { inr, longDate, shortDate } from "@/lib/format";
 import ForecastChart from "@/components/ForecastChart";
 import AdvisoryPanel from "@/components/AdvisoryPanel";
 import WhatIfControls from "@/components/WhatIfControls";
@@ -96,20 +96,15 @@ export default function Home() {
   }
 
   const header = (
-    <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-      <div className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent)] text-white">
-          <Wallet size={22} />
+    <header className="mb-8 flex items-center justify-between gap-4">
+      <div className="flex items-center gap-2.5">
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] text-[var(--on-accent)]">
+          <Wallet size={17} />
         </div>
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight">Cash-Flow Copilot</h1>
-          <p className="text-sm text-[var(--text-muted)]">
-            {data?.businessName ?? "Loading…"} · predicts the crunch, drafts the chase
-          </p>
-        </div>
+        <span className="display text-[15px] font-semibold tracking-tight">Cash-Flow Copilot</span>
       </div>
-      <div className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-muted)]">
-        HackLabify V1.0 · AI Innovation Sprint
+      <div className="text-[11px] font-medium uppercase tracking-[0.15em] text-[var(--text-muted)]">
+        HackLabify V1.0
       </div>
     </header>
   );
@@ -149,14 +144,109 @@ export default function Home() {
     );
   }
 
+  const f = forecast;
+  const averters = f.rankedInvoices.filter((i) => i.avertsShortfall);
+  const fix = !f.shortfall
+    ? ""
+    : averters.length === 1
+      ? `Chase ${averters[0].customer}'s ${inr(averters[0].amount)} and you clear it.`
+      : averters.length > 1
+        ? `Chase ${averters.length} invoices (${inr(f.recommendedChase.broughtForward)}) and you clear it.`
+        : "Collecting your overdue invoices earlier is the fastest lever.";
+
+  const stats = [
+    { label: "Cash today", value: inr(f.openingBalance), sub: `as of ${shortDate(f.asOf)}` },
+    {
+      label: "Low point",
+      value: inr(f.minBalance),
+      sub: shortDate(f.minBalanceDate),
+      tone: f.shortfall ? "danger" : "ok",
+    },
+    {
+      label: f.shortfall ? "Below safe line" : "Headroom",
+      value: f.shortfall ? inr(f.shortfall.amount) : inr(f.minBalance - f.safetyBuffer),
+      sub: `safe line ${inr(f.safetyBuffer)}`,
+      tone: f.shortfall ? "danger" : "ok",
+    },
+    {
+      label: "Owed to you",
+      value: inr(f.overdueTotal + f.outstandingTotal),
+      sub: `DSO ≈ ${f.dso}d`,
+    },
+  ];
+
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       {header}
 
       <div className="space-y-6">
-        <KpiCards f={forecast} />
+        {/* Hero — lead with the one fact that matters: the day you run short. */}
+        <section className="reveal">
+          <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--text-muted)]">
+            {data.businessName} · cash runway · as of {longDate(data.asOf)}
+          </div>
+          {f.shortfall ? (
+            <>
+              <h1 className="display mt-3 text-4xl font-semibold leading-[1.03] sm:text-[3.4rem]">
+                You run short on{" "}
+                <span className="text-[var(--danger)]">{shortDate(f.minBalanceDate)}</span>.
+              </h1>
+              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)]">
+                Cash falls to{" "}
+                <span className="display font-semibold text-[var(--text)]">
+                  {inr(f.minBalance)}
+                </span>{" "}
+                — <span className="text-[var(--danger)]">{inr(f.shortfall.amount)} below</span>{" "}
+                your safe line.
+              </p>
+              {fix && (
+                <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2 text-sm">
+                  <span className="text-[var(--accent)]">→</span>
+                  <span>{fix}</span>
+                </p>
+              )}
+            </>
+          ) : (
+            <>
+              <h1 className="display mt-3 text-4xl font-semibold leading-[1.03] sm:text-[3.4rem]">
+                You&apos;re covered.
+              </h1>
+              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[var(--text-muted)]">
+                Cash stays above your safe line — low point{" "}
+                <span className="display font-semibold text-[var(--text)]">
+                  {inr(f.minBalance)}
+                </span>{" "}
+                on {longDate(f.minBalanceDate)}.
+              </p>
+            </>
+          )}
+          <div className="threshold-rule mt-7" />
+        </section>
 
-        <div className="grid gap-6 lg:grid-cols-5">
+        {/* Supporting stats (demoted from hero to a quiet strip). */}
+        <div className="reveal reveal-1 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-[var(--border)] sm:grid-cols-4">
+          {stats.map((s) => (
+            <div key={s.label} className="bg-[var(--surface)] p-4">
+              <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)]">
+                {s.label}
+              </div>
+              <div
+                className={`display mt-1.5 text-xl font-semibold tabular-nums ${
+                  s.tone === "danger"
+                    ? "text-[var(--danger)]"
+                    : s.tone === "ok"
+                      ? "text-[var(--positive)]"
+                      : "text-[var(--text)]"
+                }`}
+              >
+                {s.value}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">{s.sub}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="reveal reveal-2 grid gap-6 lg:grid-cols-5">
           <div className="lg:col-span-3">
             <ForecastChart f={forecast} />
           </div>

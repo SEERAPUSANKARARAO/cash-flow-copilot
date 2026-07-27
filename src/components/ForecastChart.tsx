@@ -17,12 +17,12 @@ import { inr, inrCompact, shortDate } from "@/lib/format";
 // Concrete hex — NOT CSS vars. Recharts renders colours as SVG attributes, and
 // var() does not resolve reliably in SVG (esp. gradient stops).
 const C = {
-  ok: "#6366f1", // indigo — cash safely above buffer
-  low: "#ef4444", // red — dips below buffer
-  buffer: "#f59e0b", // amber — safety buffer line
-  band: "#6366f1", // best/worst uncertainty band (low opacity)
-  grid: "rgba(148,163,184,0.22)",
-  axis: "#94a3b8",
+  ok: "#46c4a6", // teal — cash safely above the buffer
+  low: "#ea5a4e", // vermilion — dips below the buffer (the crunch)
+  buffer: "#c9b896", // sand — the safety-buffer threshold line
+  band: "#46c4a6", // best/worst uncertainty band (low opacity)
+  grid: "rgba(167,157,139,0.16)",
+  axis: "#8f8674",
 };
 
 interface TooltipEntry {
@@ -88,7 +88,7 @@ export default function ForecastChart({ f }: { f: ForecastResult }) {
           <span className="inline-flex items-center gap-1.5">
             <span
               className="inline-block h-2.5 w-4 rounded-sm"
-              style={{ background: C.band, opacity: 0.18 }}
+              style={{ background: stroke, opacity: 0.2 }}
             />
             Best–worst
           </span>
@@ -133,8 +133,8 @@ export default function ForecastChart({ f }: { f: ForecastResult }) {
               type="monotone"
               dataKey="band"
               stroke="none"
-              fill={C.band}
-              fillOpacity={0.12}
+              fill={stroke}
+              fillOpacity={0.1}
               isAnimationActive={false}
               activeDot={false}
             />
@@ -160,20 +160,6 @@ export default function ForecastChart({ f }: { f: ForecastResult }) {
           </AreaChart>
         </ResponsiveContainer>
       </div>
-
-      {f.shortfall ? (
-        <div className="mt-3 rounded-xl bg-[var(--danger-soft)] px-4 py-3 text-sm text-[var(--danger)]">
-          Cash dips to <strong>{inr(f.minBalance)}</strong> on{" "}
-          <strong>{shortDate(f.minBalanceDate)}</strong> —{" "}
-          <strong>{inr(f.shortfall.amount)}</strong> below your safety buffer.
-        </div>
-      ) : (
-        <div className="mt-3 rounded-xl bg-[var(--positive-soft)] px-4 py-3 text-sm text-[var(--positive)]">
-          ✓ Cash stays above your safety buffer across the horizon (low point{" "}
-          <strong>{inr(f.minBalance)}</strong> on{" "}
-          <strong>{shortDate(f.minBalanceDate)}</strong>).
-        </div>
-      )}
     </div>
   );
 }

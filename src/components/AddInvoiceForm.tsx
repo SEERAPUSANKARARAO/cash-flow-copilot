@@ -292,7 +292,7 @@ export default function AddInvoiceForm({
 
           <button
             onClick={submitAll}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--on-accent)] transition hover:opacity-90"
           >
             Submit {staged.length} invoice{staged.length === 1 ? "" : "s"} for analysis
             <ArrowRight size={15} />

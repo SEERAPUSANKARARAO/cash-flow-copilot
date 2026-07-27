@@ -1,21 +1,26 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Display: characterful grotesk for money numbers + the crunch headline.
+const display = Bricolage_Grotesque({
+  variable: "--ff-display",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Body/UI.
+const body = Hanken_Grotesk({ variable: "--ff-body", subsets: ["latin"] });
+// Data: monospace for invoice IDs + tabular figures (precision cue).
+const mono = IBM_Plex_Mono({
+  variable: "--ff-mono",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
-  title: "Cash-Flow Copilot — SMB",
+  title: "Cash-Flow Copilot — see the day you run short",
   description:
-    "AI that predicts cash crunches for small businesses and drafts the invoice chases to prevent them. HackLabify V1.0.",
+    "Predicts the exact day a small business runs short of cash, and drafts the invoice chases to prevent it. HackLabify V1.0.",
 };
 
 export default function RootLayout({
@@ -26,7 +31,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${display.variable} ${body.variable} ${mono.variable} h-full antialiased`}
     >
       <body className="min-h-full">{children}</body>
     </html>

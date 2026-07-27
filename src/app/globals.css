@@ -1,40 +1,30 @@
 @import "tailwindcss";
 
-/* ---- Design tokens (light default, dark via prefers-color-scheme) ---- */
+/* ============================================================
+   Cash-Flow Copilot — "a financial instrument, not a dashboard"
+   Warm ink base · gold signal · teal safe / vermilion short.
+   Dark-first, single committed identity.
+   ============================================================ */
 :root {
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-2: #f9fafb;
-  --border: #e6e8ec;
-  --text: #0f172a;
-  --text-muted: #64748b;
-  --accent: #4f46e5; /* indigo-600 */
-  --accent-soft: #eef2ff;
-  --positive: #059669; /* emerald-600 */
-  --positive-soft: #ecfdf5;
-  --danger: #dc2626; /* red-600 */
-  --danger-soft: #fef2f2;
-  --warning: #d97706; /* amber-600 */
-  --warning-soft: #fffbeb;
-}
+  --bg: #14110d; /* warm near-black ink */
+  --surface: #1e1a13; /* lifted panel */
+  --surface-2: #191510; /* recessed */
+  --border: #2e2820;
+  --text: #f3ecde; /* warm paper */
+  --text-muted: #a79d8b;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0a0e16;
-    --surface: #121826;
-    --surface-2: #0f1420;
-    --border: #232b3a;
-    --text: #e8ecf3;
-    --text-muted: #94a3b8;
-    --accent: #818cf8; /* indigo-400 */
-    --accent-soft: #1e213a;
-    --positive: #34d399;
-    --positive-soft: #0e2a22;
-    --danger: #f87171;
-    --danger-soft: #2a1417;
-    --warning: #fbbf24;
-    --warning-soft: #2a2110;
-  }
+  --accent: #e8a13a; /* gold — money, "watch this" */
+  --accent-soft: #2a2114;
+  --on-accent: #14110d; /* dark ink text on gold */
+
+  --positive: #46c4a6; /* teal — above the buffer, safe */
+  --positive-soft: #14261f;
+  --danger: #ea5a4e; /* vermilion — the crunch */
+  --danger-soft: #2c1713;
+  --warning: #e8a13a; /* amber — outstanding / buffer */
+  --warning-soft: #2a2114;
+
+  --threshold: #c9b896; /* the safety-buffer line motif (sand) */
 }
 
 @theme inline {
@@ -46,14 +36,18 @@
   --color-text-muted: var(--text-muted);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
   --color-positive: var(--positive);
   --color-positive-soft: var(--positive-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --color-threshold: var(--threshold);
+
+  --font-sans: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--ff-mono), ui-monospace, monospace;
+  --font-display: var(--ff-display), var(--ff-body), sans-serif;
 }
 
 body {
@@ -61,11 +55,68 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* faint warm vignette so the ink doesn't read as flat black */
+  background-image: radial-gradient(
+    120% 80% at 50% -10%,
+    rgba(232, 161, 58, 0.05),
+    transparent 60%
+  );
+  background-attachment: fixed;
 }
 
-/* Reusable card surface. */
+/* Panel surface. */
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
+}
+
+/* Display face for money numbers + headlines. */
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* The signature: a hairline threshold rule (safe ↔ short). */
+.threshold-rule {
+  height: 1px;
+  background: repeating-linear-gradient(
+    to right,
+    var(--threshold) 0 6px,
+    transparent 6px 12px
+  );
+  opacity: 0.6;
+}
+
+/* One orchestrated reveal on load — disabled for reduced motion. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.reveal {
+  animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.reveal-1 {
+  animation-delay: 0.05s;
+}
+.reveal-2 {
+  animation-delay: 0.14s;
+}
+.reveal-3 {
+  animation-delay: 0.24s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-1,
+  .reveal-2,
+  .reveal-3 {
+    animation: none;
+  }
 }
