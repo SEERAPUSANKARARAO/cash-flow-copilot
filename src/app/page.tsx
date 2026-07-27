@@ -279,11 +279,6 @@ export default function Home() {
           onReset={handleReset}
           isCustom={isCustom}
         />
-
-        <footer className="pt-2 text-center text-xs text-[var(--text-muted)]">
-          Frontend (Next.js) is pure UI · all forecasting &amp; AI run on the Python/FastAPI
-          backend. AI uses Groq (Llama 3.3) when a key is set, else a deterministic fallback.
-        </footer>
       </div>
     </main>
   );
