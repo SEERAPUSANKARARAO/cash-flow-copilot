@@ -1,0 +1,22 @@
+# Render Blueprint — deploys the Cash-Flow Copilot backend (Python/FastAPI) as a
+# free Docker web service. In Render: New ▸ Blueprint ▸ connect this repo.
+# (Or set it up manually — see DEPLOY.md. Manual is the foolproof fallback.)
+#
+# The frontend goes to Vercel separately (see DEPLOY.md).
+services:
+  - type: web
+    name: cash-flow-copilot-api
+    runtime: docker
+    repo: https://github.com/SEERAPUSANKARARAO/cash-flow-copilot
+    branch: main
+    rootDir: backend            # build context = backend/
+    dockerfilePath: ./Dockerfile
+    plan: free                  # free instance (spins down when idle ~15 min)
+    region: singapore           # closest free region to India
+    healthCheckPath: /          # GET / returns 200 JSON
+    autoDeploy: true            # redeploy on every push to main
+    envVars:
+      - key: GROQ_API_KEY       # set in the dashboard (secret) — enables live AI
+        sync: false
+      - key: CORS_ORIGINS       # set to your Vercel URL after the frontend deploys
+        sync: false
